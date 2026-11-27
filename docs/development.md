@@ -83,21 +83,7 @@ That account only **signs in** — the images are owned by the organisation, whi
 defaults to `skouedlabs` and is overridden by the `DOCKERHUB_NAMESPACE` Actions variable, so nothing has to
 change here to publish the same build somewhere else. GitHub Packages needs nothing.
 
-### The Docker Hub page of each image
-
-A release also replaces the **description** of both Docker Hub repositories with `README.md`:
-`scripts/dockerhub-description.sh <backend|frontend>` renders it with every relative link made absolute
-(documents to `/blob/`, pictures to `raw.githubusercontent.com`, or they would lead nowhere off GitHub), under
-a few lines saying which half of the pair the image is and how to pull it from either registry.
-
-`--print` renders it to standard output and changes nothing, which is how to check it without credentials:
-
-```bash
-scripts/dockerhub-description.sh frontend --print | less
-```
-
-A description belongs to a repository rather than to a tag, so it is written on a release only. GitHub
-Packages takes its page from the repository on its own, with nothing to push.
+The description shown on each Docker Hub repository is not pushed by the workflow: it is edited on Docker Hub.
 
 ### Base image advisories
 

@@ -128,24 +128,3 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-  # The Docker Hub page of each image: the README, with its relative links made absolute, under a few lines
-  # saying which half of the pair it is. A description belongs to a repository and not to a tag, so this runs
-  # on a release only — a dev build would keep rewriting it with the same thing.
-  description:
-    name: Docker Hub descriptions
-    runs-on: ubuntu-latest
-    needs: [publish]
-    if: github.ref_type == 'tag'
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Push the README to both images
-        env:
-          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE || 'skouedlabs' }}
-        run: |
-          sh scripts/dockerhub-description.sh backend
-          sh scripts/dockerhub-description.sh frontend

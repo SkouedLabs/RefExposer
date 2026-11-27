@@ -1,10 +1,11 @@
-import { Alert, Box, Button, Center, Divider, Paper, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
-import { BrandHero } from '../components/Brand';
-import { IconAlertCircle, IconClock, IconKey, IconLock, IconUser } from '@tabler/icons-react';
+import { Alert, Box, Button, Center, Divider, Flex, Paper, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertCircle, IconApi, IconClock, IconKey, IconLock, IconShieldCheck, IconUser } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../api/client';
+import { useBranding } from '../api/hooks';
 import type { MfaChallenge, MfaEnrolment, Me } from '../api/types';
+import { BrandLogo } from '../components/Brand';
 import { CodeInput, Enrolment, RecoveryCodes } from '../components/Mfa';
 import { createCredential, getAssertion, webauthnSupported } from '../lib/webauthn';
 import { useAuth } from './AuthContext';
@@ -21,8 +22,32 @@ function takeAuthError(): string | null {
   return err;
 }
 
+// The RefExposer mark's own gradient (public/logo.svg), used for the wordmark and the accents of the sign-in page.
+const BRAND_GRADIENT = 'linear-gradient(100deg, #4263eb, #15aabf)';
+
+// What the product does, in the words a data user would use. It sits on the sign-in page because that is the one
+// screen a new team member reads.
+const CAPABILITIES: { icon: ReactNode; title: string; body: string }[] = [
+  {
+    icon: <IconApi size={16} aria-hidden />,
+    title: 'Everything is an API',
+    body: 'Every referential is queryable by people and tools alike: a documented REST API, read-only SQL, downloads, and an MCP server for AI assistants.',
+  },
+  {
+    icon: <IconLock size={16} aria-hidden />,
+    title: 'Sensitive data encrypted and masked',
+    body: 'Confidential referentials are encrypted at rest. Personal data is pseudonymized or hidden in every read, and revealing it is audited.',
+  },
+  {
+    icon: <IconShieldCheck size={16} aria-hidden />,
+    title: 'Zero trust on access',
+    body: 'Each request is checked against the account or token that makes it. A referential you were not granted does not exist for you, and an MCP session never gets more than its owner.',
+  },
+];
+
 export default function LoginPage() {
   const { setMe, expired } = useAuth();
+  const { data: branding } = useBranding();
   const { data: providers } = useQuery({ queryKey: ['providers'], queryFn: api.providers, staleTime: 60_000 });
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -86,10 +111,97 @@ export default function LoginPage() {
   const oidcUrl = providers?.oidc.enabled ? `${providers.oidc.login_url}?next=${encodeURIComponent(next)}` : null;
 
   return (
-    <Center mih="100vh" p="md" style={{ background: 'var(--app-subtle-bg)' }}>
-      <Box w="100%" maw={400}>
-        <BrandHero caption="Sign in to access the referentials" />
-        <Paper withBorder shadow="sm" p="xl" radius="md">
+    <Flex mih="100vh" style={{ background: 'var(--app-subtle-bg)' }}>
+      {/* The brand panel is hidden on a narrow window: on a phone the form is the only thing worth the screen. */}
+      <Box
+        visibleFrom="lg"
+        pos="relative"
+        p={40}
+        style={{
+          flex: '1.1 1 0',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          overflow: 'hidden',
+          borderRight: '1px solid var(--mantine-color-default-border)',
+          background: 'var(--mantine-color-body)',
+        }}
+      >
+        <Box
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: 0.7,
+            backgroundImage:
+              'radial-gradient(700px 420px at 15% 10%, rgba(66, 99, 235, 0.14), transparent 70%), radial-gradient(600px 500px at 90% 90%, rgba(21, 170, 191, 0.14), transparent 70%)',
+          }}
+        />
+        <Box pos="relative">
+          <Flex align="center" gap={12}>
+            <BrandLogo size={40} />
+            <Text fw={700} size="xl" style={{ letterSpacing: '-0.02em' }}>
+              {branding?.title ?? 'RefExposer'}
+            </Text>
+          </Flex>
+          <Title order={1} mt={40} maw={520} fw={600} lh={1.15} style={{ fontSize: 34, letterSpacing: '-0.025em' }}>
+            <span style={{ backgroundImage: BRAND_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Your referentials</span>, one API away.
+          </Title>
+          <Text c="dimmed" mt={12} maw={480} size="sm">
+            {branding?.subtitle ?? 'A single place for every referential: explored by your team, queried by your tools.'}
+          </Text>
+        </Box>
+
+        <Stack gap={20} pos="relative" mt={40}>
+          {CAPABILITIES.map((item) => (
+            <Flex key={item.title} gap={14}>
+              <Box
+                w={36}
+                h={36}
+                style={{
+                  flexShrink: 0,
+                  display: 'grid',
+                  placeItems: 'center',
+                  borderRadius: 'var(--mantine-radius-md)',
+                  border: '1px solid var(--mantine-primary-color-light-hover)',
+                  background: 'var(--mantine-primary-color-light)',
+                  color: 'var(--mantine-primary-color-light-color)',
+                }}
+              >
+                {item.icon}
+              </Box>
+              <Box>
+                <Text size="sm" fw={500}>
+                  {item.title}
+                </Text>
+                <Text size="xs" c="dimmed" lh={1.6} maw={380} mt={2}>
+                  {item.body}
+                </Text>
+              </Box>
+            </Flex>
+          ))}
+        </Stack>
+
+        <Text size="xs" c="dimmed" pos="relative" mt={40}>
+          Self-hosted. Sign-ins are logged.
+        </Text>
+      </Box>
+
+      <Center flex={1} p="md">
+        <Box w="100%" maw={400}>
+          {/* Below the brand panel's breakpoint the logo and title head the form, as the brand panel would. */}
+          <Stack align="center" gap={6} mb="lg" hiddenFrom="lg">
+            <BrandLogo size={48} />
+            <Text fw={700} size="lg" style={{ letterSpacing: '-0.02em' }}>
+              {branding?.title ?? 'RefExposer'}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {branding?.subtitle ?? 'Expose, monitor and query referentials'}
+            </Text>
+          </Stack>
+
+          <Paper withBorder shadow="sm" p="xl" radius="lg">
           <Stack>
             {/* Why the form appeared while they were working: a sign-in page with no explanation reads as a
                 fault of the application, and the answer is simply to sign in again */}
@@ -165,6 +277,14 @@ export default function LoginPage() {
               </Stack>
             ) : (
             <>
+            <Box>
+              <Title order={2} fz={20} fw={600}>
+                Sign in
+              </Title>
+              <Text size="xs" c="dimmed" mt={2}>
+                Use your RefExposer or directory account.
+              </Text>
+            </Box>
             {oidcUrl && (
               <>
                 <Button component="a" href={oidcUrl} size="md" variant={showForm ? 'light' : 'filled'} leftSection={<IconKey size={18} />} fullWidth>
@@ -199,7 +319,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                 />
-                <Button type="submit" loading={loading} fullWidth mt="xs" variant={oidcUrl ? 'default' : 'filled'}>
+                <Button type="submit" size="md" loading={loading} fullWidth mt="xs" variant={oidcUrl ? 'default' : 'filled'}>
                   Sign in
                 </Button>
               </Stack>
@@ -208,11 +328,12 @@ export default function LoginPage() {
             </>
             )}
           </Stack>
-        </Paper>
-        <Text size="xs" c="dimmed" ta="center" mt="md">
-          Restricted access: every new account must be approved by an administrator. Sign-ins are logged.
-        </Text>
-      </Box>
-    </Center>
+          </Paper>
+          <Text size="xs" c="dimmed" ta="center" mt="md">
+            Restricted access: every new account must be approved by an administrator.
+          </Text>
+        </Box>
+      </Center>
+    </Flex>
   );
 }
