@@ -14,16 +14,16 @@
     "@mantine/dropzone": "^8.3.0",
     "@mantine/hooks": "^8.3.0",
     "@mantine/notifications": "^8.3.0",
-    "@tabler/icons-react": "^3.34.0",
-    "@tanstack/react-query": "^5.85.0",
-    "@uiw/react-codemirror": "^4.25.0",
+    "@tabler/icons-react": "^3.53.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@uiw/react-codemirror": "^4.25.13",
     "dayjs": "^1.11.13",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-router-dom": "^7.8.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@types/react": "^19.1.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.9.2",
