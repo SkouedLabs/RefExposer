@@ -88,6 +88,15 @@ def http_dir(tmp_path):
     server.shutdown()
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """The request counters live in memory, for the whole process: each test starts with empty ones."""
+    from app.ratelimit import limiter
+
+    limiter.reset()
+    yield
+
+
 @pytest.fixture()
 def env(tmp_path, monkeypatch, http_dir):
     www, port = http_dir

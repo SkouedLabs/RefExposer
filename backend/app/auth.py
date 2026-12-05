@@ -133,7 +133,7 @@ def audit(
     if getattr(user, "via", None) in ("mcp", "agent"):
         detail = {**(detail or {}), "via": user.via}
     db.add(AuditLog(
-        user_id=getattr(user, "id", None),
+        user_id=getattr(user, "id", None) or None,  # 0: anonymous (public API), no account behind it
         username=name,
         action=action,
         target=target,
@@ -272,12 +272,27 @@ def current_user_allow_pending(request: Request, db: Session = Depends(get_db)) 
     return user
 
 
-def require_user(user: CurrentUser = Depends(current_user_allow_pending)) -> CurrentUser:
+def require_user(user: CurrentUser = Depends(current_user_allow_pending), db: Session = Depends(get_db)) -> CurrentUser:
     if user.status == "pending":
         raise HTTPException(403, "access pending approval by an administrator")
     if user.must_change_password:
         raise HTTPException(403, "password change required before continuing")
+    if user.via not in ("mcp", "agent"):  # internal calls of the MCP server and of the assistant are not limited
+        limit_requests(db, f"user:{user.id}", "user_per_minute")
     return user
+
+
+def limit_requests(db: Session, key: str, field: str) -> None:
+    """Refuse (429) a request beyond the rate limit set in Settings > Rate limits (`field`: its per-minute count)."""
+    from . import appsettings
+    from .ratelimit import limiter
+
+    cfg = appsettings.load(db, "ratelimit")
+    if not cfg.enabled:
+        return
+    wait = limiter.check(key, getattr(cfg, field))
+    if wait is not None:
+        raise HTTPException(429, "too many requests: retry in a moment", headers={"Retry-After": str(max(1, int(wait) + 1))})
 
 
 def require_admin(user: CurrentUser = Depends(require_user)) -> CurrentUser:

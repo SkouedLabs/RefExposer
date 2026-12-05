@@ -28,14 +28,14 @@ import {
   Title,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconAlertTriangle, IconBell, IconBrush, IconCheck, IconCloudUpload, IconDatabaseExport, IconFileText, IconFlask, IconKey, IconLock, IconMail, IconRobot, IconShieldLock, IconNetwork, IconPhotoUp, IconPlugConnected, IconSitemap, IconTrash, IconWorldUpload, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconBell, IconBrush, IconCheck, IconCloudUpload, IconDatabaseExport, IconFileText, IconFlask, IconKey, IconLock, IconMail, IconRobot, IconShieldLock, IconNetwork, IconWorld, IconPhotoUp, IconPlugConnected, IconSitemap, IconTrash, IconWorldUpload, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { fmtBytes, fmtDate } from '../../lib/format';
 import { useBranding } from '../../api/hooks';
-import type { AntivirusSettings, BackupSettings, BrandingSettings, FileChecksSettings, RemoteStorageSettings, ExperimentalSettings, LdapSettings, LogLevel, McpSettings, SmtpSettings, MfaSettings, OidcSettings, ProxySettings, SyslogSettings, SyslogStatus, TestStep } from '../../api/types';
+import type { AntivirusSettings, BackupSettings, BrandingSettings, FileChecksSettings, RemoteStorageSettings, ExperimentalSettings, LdapSettings, LogLevel, McpSettings, PublicApiSettings, RateLimitSettings, SmtpSettings, MfaSettings, OidcSettings, ProxySettings, SyslogSettings, SyslogStatus, TestStep } from '../../api/types';
 import { BrandHeader } from '../../components/Brand';
 import { CodeSnippet, CopyIcon } from '../../components/Common';
 import { SavedSecret } from '../../components/SavedSecret';
@@ -1107,6 +1107,84 @@ function SmtpTab({ initial }: { initial: SmtpSettings }) {
   );
 }
 
+// ------------------------------------------------------------------ Public API and rate limits
+
+function PublicApiTab({ initial, limits, url }: { initial: PublicApiSettings; limits: RateLimitSettings; url: string }) {
+  const [cfg, setCfg] = useState(initial);
+  useEffect(() => setCfg(initial), [initial]);
+  const [lim, setLim] = useState(limits);
+  useEffect(() => setLim(limits), [limits]);
+  const savePublic = useSave('public_api');
+  const saveLimits = useSave('ratelimit');
+  return (
+    <Grid gutter="md">
+      <Grid.Col span={{ base: 12, lg: 7 }}>
+        <Section title="Public API" icon={<IconWorld size={18} />}>
+          <Text size="sm" c="dimmed">
+            Serves referentials <b>without any account</b> under <Code>/api/public</Code>: list, description, filtered rows, lookup of
+            one value and export. Only the referentials marked <i>public</i> in their editor are served; personal data columns stay
+            masked and confidential referentials are never served. While this is off, every public route answers 404.
+          </Text>
+          <Switch
+            label="Enable the public API"
+            checked={cfg.enabled}
+            onChange={(e) => setCfg({ enabled: e.currentTarget.checked })}
+          />
+          {cfg.enabled && (
+            <Alert color="orange" icon={<IconAlertTriangle size={16} />} p="xs">
+              <Text size="xs">
+                No authentication on the public referentials: anyone who can reach this instance can read them. Requests are limited per
+                IP address (below).
+              </Text>
+            </Alert>
+          )}
+          <Group gap={4}>
+            <Text size="sm">URL:</Text>
+            <Code>{url}</Code>
+            <CopyIcon value={url} />
+          </Group>
+          <Group>
+            <Button onClick={() => savePublic.mutate(cfg)} loading={savePublic.isPending}>
+              Save
+            </Button>
+          </Group>
+        </Section>
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, lg: 5 }}>
+        <Section title="Rate limits" icon={<IconShieldLock size={18} />}>
+          <Text size="sm" c="dimmed">
+            Requests allowed per minute (sliding window). Counted per process: with several workers, multiply by their number. Over the
+            limit, the API answers 429 with a Retry-After header.
+          </Text>
+          <Switch label="Enable rate limiting" checked={lim.enabled} onChange={(e) => setLim((l) => ({ ...l, enabled: e.currentTarget.checked }))} />
+          <NumberInput
+            label="Public API, per IP address"
+            min={1}
+            max={1000000}
+            value={lim.public_per_minute}
+            onChange={(v) => setLim((l) => ({ ...l, public_per_minute: Number(v) || 60 }))}
+            disabled={!lim.enabled}
+          />
+          <NumberInput
+            label="Authenticated API, per account"
+            description="Applies to every signed-in request, interface included"
+            min={1}
+            max={1000000}
+            value={lim.user_per_minute}
+            onChange={(v) => setLim((l) => ({ ...l, user_per_minute: Number(v) || 600 }))}
+            disabled={!lim.enabled}
+          />
+          <Group>
+            <Button onClick={() => saveLimits.mutate(lim)} loading={saveLimits.isPending}>
+              Save
+            </Button>
+          </Group>
+        </Section>
+      </Grid.Col>
+    </Grid>
+  );
+}
+
 // ------------------------------------------------------------------ MCP server
 
 function McpTab({ initial, url, userUrl }: { initial: McpSettings; url: string; userUrl: string }) {
@@ -1834,6 +1912,9 @@ export default function SettingsPage() {
           <Tabs.Tab value="mcp" leftSection={<IconRobot size={16} />} rightSection={data.mcp.enabled ? <Badge size="xs" color="teal">on</Badge> : null}>
             MCP server
           </Tabs.Tab>
+          <Tabs.Tab value="public" leftSection={<IconWorld size={16} />} rightSection={data.public_api?.enabled ? <Badge size="xs" color="orange">on</Badge> : null}>
+            Public API
+          </Tabs.Tab>
           <Tabs.Tab value="secrets" leftSection={<IconLock size={16} />}>
             Secrets
           </Tabs.Tab>
@@ -1895,6 +1976,13 @@ export default function SettingsPage() {
         </Tabs.Panel>
         <Tabs.Panel value="mcp">
           <McpTab initial={data.mcp} url={data.mcp_url} userUrl={data.mcp_user_url} />
+        </Tabs.Panel>
+        <Tabs.Panel value="public">
+          <PublicApiTab
+            initial={data.public_api ?? { enabled: false }}
+            limits={data.ratelimit ?? { enabled: true, public_per_minute: 60, user_per_minute: 600 }}
+            url={data.public_api_url}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="endpoints">
           <EndpointsPage />

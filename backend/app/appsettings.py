@@ -217,6 +217,27 @@ class SyslogSettings(BaseModel):
         return v
 
 
+class PublicApiSettings(BaseModel):
+    """Public API (/api/public): referentials marked "anonymous access" are readable without any account.
+
+    Off by default: while it is off, every /api/public route answers 404 (the referentials are not disclosed).
+    Each referential opts in on its own, and the referentials stay read-only through this API.
+    """
+
+    enabled: bool = False
+
+
+class RateLimitSettings(BaseModel):
+    """Requests per minute, per client IP for the public API and per account for the authenticated API.
+
+    Counted per process: with several workers, each one counts on its own.
+    """
+
+    enabled: bool = True
+    public_per_minute: int = Field(60, ge=1, le=1_000_000, description="Requests per minute and per IP address (public API)")
+    user_per_minute: int = Field(600, ge=1, le=1_000_000, description="Requests per minute and per account (authenticated API)")
+
+
 class MfaSettings(BaseModel):
     """Second factor (TOTP) policy for local and LDAP accounts."""
 
@@ -824,13 +845,13 @@ SECTIONS: dict[str, type[BaseModel]] = {"proxy": ProxySettings, "ldap": LdapSett
                                          "assistant": AssistantSettings, "alerts": AlertsSettings,
                                          "experimental": ExperimentalSettings, "backup": BackupSettings,
                                          "storage": RemoteStorageSettings, "antivirus": AntivirusSettings,
-                                         "checks": FileChecksSettings}
+                                         "checks": FileChecksSettings, "public_api": PublicApiSettings, "ratelimit": RateLimitSettings}
 # *Names* of the fields kept encrypted in each section — never their values, so these are safe to log
 SECRET_FIELDS: dict[str, tuple[str, ...]] = {"proxy": ("password",), "ldap": ("bind_password",), "oidc": ("client_secret",), "branding": (),
                                              "syslog": ("client_key",), "tasks": (), "mfa": (), "mcp": (), "smtp": ("password",),
                                              "notifications": (), "federation": (), "assistant": ("api_key",),
                                              "alerts": (), "experimental": (), "backup": ("secret_access_key",),
-                                             "storage": ("secret_access_key",), "antivirus": (), "checks": ()}
+                                             "storage": ("secret_access_key",), "antivirus": (), "checks": (), "public_api": (), "ratelimit": ()}
 
 _cache: dict[str, BaseModel] = {}
 _lock = threading.Lock()

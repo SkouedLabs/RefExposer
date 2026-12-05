@@ -23,7 +23,7 @@ from .deps import get_service, public_base
 router = APIRouter(prefix="/admin/settings", tags=["settings"], dependencies=[Depends(require_admin)])
 
 Section = Literal["proxy", "ldap", "oidc", "branding", "syslog", "mfa", "mcp", "smtp", "assistant", "alerts",
-                  "experimental", "backup", "storage", "antivirus", "checks"]
+                  "experimental", "backup", "storage", "antivirus", "checks", "public_api", "ratelimit"]
 
 
 
@@ -64,6 +64,10 @@ def get_settings_all(request: Request, db: Session = Depends(get_db), service: S
         # The two experimental file-safety features: a local antivirus, and the structural checks
         "antivirus": appsettings.public("antivirus", appsettings.load(db, "antivirus")),
         "checks": appsettings.public("checks", appsettings.load(db, "checks")),
+        # Referentials readable without an account, and the request limits (public_api.py, ratelimit.py)
+        "public_api": appsettings.public("public_api", appsettings.load(db, "public_api")),
+        "ratelimit": appsettings.public("ratelimit", appsettings.load(db, "ratelimit")),
+        "public_api_url": public_base(request).rstrip("/") + "/api/public/referentials",
         "assistant_default_prompt": assistant_default_prompt(),
         # What the chosen API would receive, so the effective parameters are visible without a call
         "assistant_parameters": parameters_for(appsettings.load(db, "assistant")),

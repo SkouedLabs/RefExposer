@@ -1429,6 +1429,8 @@ export interface DefinitionConfig {
   quality?: { rules: QualityRule[] };
   enabled: boolean;
   confidential?: boolean;
+  /** Readable without an account under /api/public (when the public API is enabled) */
+  anonymous_access?: boolean;
   downloads: string[];
   storage: {
     sort_by: string[];
@@ -1635,6 +1637,9 @@ export interface AllSettings {
   checks: FileChecksSettings;
   backup: BackupSettings;
   storage: RemoteStorageSettings;
+  public_api: PublicApiSettings;
+  ratelimit: RateLimitSettings;
+  public_api_url: string;
   local_login: boolean;
   log_level: LogLevel;
   public_url: string | null;
@@ -1756,6 +1761,16 @@ export interface McpSettings {
   read_only: boolean;
   users_enabled: boolean;
   user_groups: string[];
+}
+
+export interface PublicApiSettings {
+  enabled: boolean;
+}
+
+export interface RateLimitSettings {
+  enabled: boolean;
+  public_per_minute: number;
+  user_per_minute: number;
 }
 
 /** Secret of the secret manager: the value is write-only, never returned by the API. */

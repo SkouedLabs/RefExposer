@@ -424,6 +424,8 @@ export default function ReferentialEditor() {
 
   const { data: existing, isLoading: loadingExisting } = useQuery({ queryKey: ['definition', id], queryFn: () => api.definition(id!), enabled: editing });
   const { data: meta } = useQuery({ queryKey: ['definition-meta'], queryFn: api.definitionMeta });
+  const { data: allSettings } = useQuery({ queryKey: ['settings'], queryFn: api.settings });
+  const publicApiOn = !!allSettings?.public_api?.enabled;
   // Columns of the published version: offered to the quality rules before any new preview
   const { data: current } = useQuery({ queryKey: ['referential', id], queryFn: () => api.referential(id!), enabled: editing });
 
@@ -1470,6 +1472,25 @@ export default function ReferentialEditor() {
                     />
                   )}
                   <Switch label="Referential enabled" checked={draft.enabled} onChange={(e) => set('enabled', e.currentTarget.checked)} />
+                  <Switch
+                    label="Public (no authentication)"
+                    description={
+                      publicApiOn
+                        ? 'Readable by anyone who can reach this instance, under /api/public, without an account. Personal data columns stay masked. Not available for a confidential referential.'
+                        : 'The public API is off: enable it in Settings > Public API for this to take effect.'
+                    }
+                    checked={!!draft.anonymous_access && !draft.confidential}
+                    disabled={!!draft.confidential}
+                    onChange={(e) => set('anonymous_access', e.currentTarget.checked)}
+                  />
+                  {draft.anonymous_access && !draft.confidential && (
+                    <Alert color="orange" p="xs">
+                      <Text size="xs">
+                        There will be <b>no authentication</b> on this referential: every row and column (except personal data) is
+                        readable by anyone, and requests are only limited per IP address.
+                      </Text>
+                    </Alert>
+                  )}
                   {fmt !== 'bloom' && fmt !== 'mmdb' && (
                     <Switch
                       label="Confidential (encrypted at rest)"

@@ -405,6 +405,9 @@ class ReferentialConfig(BaseModel):
     # anything that is already published elsewhere. Said plainly in the interface, because the two are not
     # handled the same way (what may be copied, quoted in a ticket, or sent to a third party).
     visibility: Literal["internal", "public"] = "internal"
+    # Readable without an account through the public API (/api/public), when that API is enabled in the settings.
+    # Changes no data: not part of config_hash. Refused on confidential referentials (see public_api.py).
+    anonymous_access: bool = False
 
     source: SourceConfig
     format: Format
