@@ -49,6 +49,7 @@ import { useAlerts, useAssistant, useBranding, useInvestigate, useReferentials }
 import { BrandHeader } from './components/Brand';
 import { useAuth } from './auth/AuthContext';
 import LoginPage from './auth/LoginPage';
+import PublicReferentialsPage from './pages/PublicReferentialsPage';
 import type { Me, ReferentialSummary } from './api/types';
 import ForcedPasswordChange from './auth/PasswordChange';
 import PendingPage from './auth/PendingPage';
@@ -214,6 +215,9 @@ export default function App() {
 }
 
 function Content({ me, isLoading, unreachable }: { me: Me | null; isLoading: boolean; unreachable: boolean }) {
+  const location = useLocation();
+  // The free referentials are public: their pages are shown with or without an account
+  if (location.pathname === '/public' || location.pathname.startsWith('/public/')) return <PublicReferentialsPage />;
   if (isLoading)
     return (
       <Center mih="100vh">

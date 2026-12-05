@@ -62,6 +62,7 @@ import type {
   RecordsResponse,
   ReferentialDetail,
   ReferentialSummary,
+  PublicReferential,
   RowsResponse,
   Run,
   SearchResult,
@@ -165,6 +166,10 @@ const enc = encodeURIComponent;
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
+  // Without an account: the login page and /public. 404 while the public API is off.
+  publicReferentials: () => request<PublicReferential[]>('/api/public/referentials'),
+  publicReferential: (id: string) => request<PublicReferential>(`/api/public/referentials/${enc(id)}`),
+  publicRows: (id: string, params: URLSearchParams) => request<RowsResponse>(`/api/public/referentials/${enc(id)}/rows?${params}`),
   referentials: () => request<ReferentialSummary[]>('/api/referentials'),
   referential: (id: string) => request<ReferentialDetail>(`/api/referentials/${enc(id)}`),
   runs: (id: string, limit = 50) => request<Run[]>(`/api/referentials/${enc(id)}/runs?limit=${limit}`),

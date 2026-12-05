@@ -1,6 +1,7 @@
-import { Alert, Box, Button, Center, Divider, Flex, Paper, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
-import { IconAlertCircle, IconApi, IconClock, IconKey, IconLock, IconShieldCheck, IconUser } from '@tabler/icons-react';
+import { Alert, Box, Button, Center, Divider, Flex, Group, Paper, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertCircle, IconApi, IconClock, IconKey, IconLock, IconShieldCheck, IconUser, IconWorld } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../api/client';
 import { useBranding } from '../api/hooks';
@@ -49,6 +50,9 @@ export default function LoginPage() {
   const { setMe, expired } = useAuth();
   const { data: branding } = useBranding();
   const { data: providers } = useQuery({ queryKey: ['providers'], queryFn: api.providers, staleTime: 60_000 });
+  // Referentials readable without an account. 404 while the public API is off: then nothing is offered here.
+  const { data: publicRefs } = useQuery({ queryKey: ['public-referentials'], queryFn: api.publicReferentials, retry: false, staleTime: 60_000 });
+  const publicCount = publicRefs?.length ?? 0;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(() => takeAuthError());
@@ -329,6 +333,26 @@ export default function LoginPage() {
             )}
           </Stack>
           </Paper>
+          {publicCount > 0 && (
+            <Paper withBorder p="md" radius="lg" mt="md">
+              <Group justify="space-between" wrap="nowrap" gap="sm">
+                <Group gap="sm" wrap="nowrap">
+                  <IconWorld size={20} aria-hidden />
+                  <Box>
+                    <Text size="sm" fw={500}>
+                      Free referentials
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {publicCount} referential{publicCount > 1 ? 's' : ''} readable without an account, with examples of how to use the API.
+                    </Text>
+                  </Box>
+                </Group>
+                <Button component={Link} to="/public" variant="light" size="compact-sm">
+                  Browse
+                </Button>
+              </Group>
+            </Paper>
+          )}
           <Text size="xs" c="dimmed" ta="center" mt="md">
             Restricted access: every new account must be approved by an administrator.
           </Text>

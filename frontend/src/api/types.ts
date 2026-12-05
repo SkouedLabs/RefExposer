@@ -1763,6 +1763,24 @@ export interface McpSettings {
   user_groups: string[];
 }
 
+/** A referential readable without an account (GET /api/public/referentials): no source, path or owner contact */
+export interface PublicReferential {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  homepage: string | null;
+  license: string | null;
+  visibility: string;
+  key: string | null;
+  has_data: boolean;
+  version: number | null;
+  row_count: number | null;
+  data_updated_at: string | null;
+  columns: Column[];
+}
+
 export interface PublicApiSettings {
   enabled: boolean;
 }
