@@ -1779,6 +1779,26 @@ export interface PublicReferential {
   row_count: number | null;
   data_updated_at: string | null;
   columns: Column[];
+  /** Quality of the published version; null when no rule is set or none has run yet */
+  quality: PublicQuality | null;
+}
+
+export interface PublicQuality {
+  score: number | null;
+  status: 'ok' | 'warning' | 'failed' | null;
+  rows: number | null;
+  checked_at: string | null;
+  sampled: boolean;
+  checks: {
+    name: string;
+    column: string | null;
+    check: string;
+    severity: 'warning' | 'error';
+    ok: boolean;
+    pass_pct: number | null;
+    checked?: number | null;
+    failing?: number | null;
+  }[];
 }
 
 export interface PublicApiSettings {

@@ -215,9 +215,16 @@ export default function App() {
 }
 
 function Content({ me, isLoading, unreachable }: { me: Me | null; isLoading: boolean; unreachable: boolean }) {
+  // The free referentials are public: their pages are shown with or without an account. Routed, so the page
+  // reads its referential id from the path.
   const location = useLocation();
-  // The free referentials are public: their pages are shown with or without an account
-  if (location.pathname === '/public' || location.pathname.startsWith('/public/')) return <PublicReferentialsPage />;
+  if (location.pathname === '/public' || location.pathname.startsWith('/public/'))
+    return (
+      <Routes>
+        <Route path="/public" element={<PublicReferentialsPage />} />
+        <Route path="/public/:id" element={<PublicReferentialsPage />} />
+      </Routes>
+    );
   if (isLoading)
     return (
       <Center mih="100vh">

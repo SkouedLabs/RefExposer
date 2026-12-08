@@ -62,10 +62,29 @@ def public_ref(service: Service, ref_id: str) -> ReferentialConfig:
     return ref
 
 
+def _public_quality(quality: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Quality of the published version: score and each check's outcome. Examples of failing values and error
+    messages are left out: they can quote the data itself."""
+    if not quality:
+        return None
+    checks = [
+        {
+            "name": c.get("name"), "column": c.get("column"), "check": c.get("check"), "severity": c.get("severity"),
+            "ok": c.get("ok"), "pass_pct": c.get("pass_pct"), "checked": c.get("checked"), "failing": c.get("failing"),
+        }
+        for c in quality.get("checks") or []
+    ]
+    return {
+        "score": quality.get("score"), "status": quality.get("status"), "rows": quality.get("rows"),
+        "checked_at": quality.get("checked_at"), "sampled": bool(quality.get("sampled")), "checks": checks,
+    }
+
+
 def _summary(service: Service, ref: ReferentialConfig) -> dict[str, Any]:
     """What a visitor may know: no source address, no file path, no owner contact, no configuration."""
     meta = service.metas.get(ref.id, {})
     return {
+        "quality": _public_quality(meta.get("quality")),
         "id": ref.id,
         "name": ref.name,
         "description": ref.description,
