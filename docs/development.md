@@ -31,6 +31,22 @@ a public issue.
 
 Changes worth knowing about are in [CHANGELOG.md](../CHANGELOG.md).
 
+### This documentation
+
+The site is built with MkDocs and the Material theme from the Markdown files in `docs/`. The configuration is
+[`mkdocs.yml`](../mkdocs.yml) (navigation, theme, extensions); links to files outside `docs/` are rewritten to
+GitHub by [`mkdocs_hooks.py`](../mkdocs_hooks.py). To preview it locally:
+
+```bash
+pip install -r requirements-docs.txt
+mkdocs serve          # http://127.0.0.1:8000, reloads on each save
+mkdocs build --strict # what CI runs: a broken link or anchor fails the build
+```
+
+A push to `main` that changes `docs/` or the configuration publishes the site to GitHub Pages
+([`.github/workflows/docs.yml`](../.github/workflows/docs.yml)). A new page must also be added to the `nav:` of
+`mkdocs.yml`: otherwise it is reachable only by its URL and missing from the menu.
+
 ## Branches, images and releasing
 
 Two branches, and the images follow them:

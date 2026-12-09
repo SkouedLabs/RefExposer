@@ -29,6 +29,7 @@ import {
   useComputedColorScheme,
 } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
+import { Progress } from '@mantine/core';
 import '@mantine/dropzone/styles.css';
 import { notifications } from '@mantine/notifications';
 import { sql as sqlLang, PostgreSQL } from '@codemirror/lang-sql';
@@ -435,6 +436,8 @@ export default function ReferentialEditor() {
   const [mode, setMode] = useState<Mode>('http');
   const [upload, setUpload] = useState<UploadResult | null>(null);
   const [uploading, setUploading] = useState(false);
+  // Share of the files already sent (0 to 1) while uploading
+  const [sent, setSent] = useState(0);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -547,9 +550,10 @@ export default function ReferentialEditor() {
 
   const onDrop = async (files: File[]) => {
     setUploading(true);
+    setSent(0);
     setPreview(null);
     try {
-      setUpload(await api.uploadFiles(files));
+      setUpload(await api.uploadFiles(files, undefined, setSent));
     } catch (e) {
       notifications.show({ title: 'Upload failed', message: (e as Error).message, color: 'red' });
     } finally {
@@ -762,6 +766,14 @@ export default function ReferentialEditor() {
               )}
               {mode === 'upload' && (
                 <Stack gap="xs">
+                  {uploading && (
+                    <Stack gap={4}>
+                      <Progress value={sent * 100} animated={sent >= 1} striped={sent >= 1} />
+                      <Text size="xs" c="dimmed">
+                        {sent < 1 ? `Sending ${Math.floor(sent * 100)} %` : 'Sent — the server is checking the file'}
+                      </Text>
+                    </Stack>
+                  )}
                   <Dropzone onDrop={onDrop} loading={uploading} multiple maxSize={UPLOAD_MAX_BYTES}>
                     <Group justify="center" gap="lg" mih={140} style={{ pointerEvents: 'none' }}>
                       <Dropzone.Accept>

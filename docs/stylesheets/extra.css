@@ -1,0 +1,40 @@
+/* RefExposer brand: the logo's gradient, indigo to cyan (frontend/public/logo.svg). */
+html[data-md-color-primary] {
+  --md-primary-fg-color: #4263eb;
+  --md-primary-fg-color--light: #5c7cfa;
+  --md-primary-fg-color--dark: #364fc7;
+  --md-accent-fg-color: #15aabf;
+}
+
+/* Wide tables scroll inside the page instead of pushing the layout */
+.md-typeset table:not([class]) {
+  display: table;
+  font-size: 0.85em;
+}
+
+/* The screenshots of the tour: a grid of two, one column on a narrow screen */
+.tour {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.tour figure {
+  margin: 0;
+}
+
+.tour img {
+  border-radius: 6px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+
+.tour figcaption {
+  font-size: 0.85em;
+  margin-top: 0.4rem;
+}
+
+@media screen and (max-width: 760px) {
+  .tour {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

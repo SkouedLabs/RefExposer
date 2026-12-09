@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Code, Group, List, Modal, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Alert, Button, Checkbox, Code, Group, List, Modal, Progress, SegmentedControl, Stack, Text } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
 import '@mantine/dropzone/styles.css';
 import { notifications } from '@mantine/notifications';
@@ -18,12 +18,17 @@ export function ImportButton({ r, size = 'sm' }: { r: ReferentialDetail; size?: 
   const [pin, setPin] = useState(false);
   // Merged referential: the files are a delta (merge) or the new base (replace)
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+  // Share of the files already sent (0 to 1), null when no upload is running
+  const [sent, setSent] = useState<number | null>(null);
   const merged = !!r.merge?.enabled;
   const urls = r.source_type === 'http' ? r.source_urls : [];
   const expected = urls.length > 1 ? urls.map((u) => u.split('?')[0].split('/').pop()!.replace(/\.(gz|zip)$/i, '')) : [];
 
   const run = useMutation({
-    mutationFn: () => api.importFiles(r.id, files, pin, merged ? mode : undefined),
+    mutationFn: () => {
+      setSent(0);
+      return api.importFiles(r.id, files, pin, merged ? mode : undefined, setSent).finally(() => setSent(null));
+    },
     onSuccess: () => {
       notifications.show({ title: 'Import started', message: `${files.length} file(s) sent to ${r.name}`, color: 'blue' });
       qc.invalidateQueries({ queryKey: ['referential', r.id] });
@@ -102,6 +107,14 @@ export function ImportButton({ r, size = 'sm' }: { r: ReferentialDetail; size?: 
               </div>
             </Group>
           </Dropzone>
+          {sent !== null && (
+            <Stack gap={4}>
+              <Progress value={sent * 100} animated={sent >= 1} striped={sent >= 1} />
+              <Text size="xs" c="dimmed">
+                {sent < 1 ? `Sending ${Math.floor(sent * 100)} %` : 'Sent — the server is checking the file'}
+              </Text>
+            </Stack>
+          )}
           {files.length > 0 && (
             <Stack gap={2}>
               {files.map((f) => (

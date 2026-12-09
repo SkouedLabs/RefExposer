@@ -165,6 +165,56 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const enc = encodeURIComponent;
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
+/**
+ * POST of a form that reports how much of it has been sent. `fetch` cannot tell that; XMLHttpRequest can.
+ * Errors are handled as in `request()`. `onProgress` gets a fraction from 0 to 1 while the body is sent; the
+ * server may still be working when it reaches 1.
+ */
+function sendForm<T>(path: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', path);
+    xhr.setRequestHeader('Accept', 'application/json');
+    // Required by the backend on cookie-authenticated mutations (CSRF protection)
+    xhr.setRequestHeader('X-Requested-With', 'RefExposer');
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(e.loaded / e.total);
+      };
+    }
+    xhr.onerror = () => {
+      reportUnreachable();
+      reject(new ApiError(UNREACHABLE, UNREACHABLE_MESSAGE));
+    };
+    xhr.onabort = () => reject(new DOMException('upload aborted', 'AbortError'));
+    xhr.onload = () => {
+      if (xhr.status === 401) onUnauthorized();
+      let body: { detail?: unknown } | null = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON: a proxy answered */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        reportReachable();
+        resolve(body as T);
+        return;
+      }
+      if (!body && (xhr.status === 502 || xhr.status === 503 || xhr.status === 504)) {
+        reportUnreachable();
+        reject(new ApiError(UNREACHABLE, UNREACHABLE_MESSAGE));
+        return;
+      }
+      reportReachable();
+      let message = `${xhr.status} ${xhr.statusText}`;
+      if (typeof body?.detail === 'string') message = body.detail;
+      else if (Array.isArray(body?.detail)) message = (body.detail as { msg: string }[]).map((d) => d.msg).join(', ');
+      reject(new ApiError(xhr.status, message));
+    };
+    xhr.send(form);
+  });
+}
+
 export const api = {
   // Without an account: the login page and /public. 404 while the public API is off.
   publicReferentials: () => request<PublicReferential[]>('/api/public/referentials'),
@@ -538,20 +588,20 @@ export const api = {
   deleteDefinition: (id: string, purge: boolean) => request<{ ok: boolean }>(`/api/admin/referentials/${enc(id)}?purge=${purge}`, json('DELETE')),
   deleteDefinitions: (ids: string[], purge: boolean) =>
     request<{ deleted: string[]; failed: { id: string; error: string }[] }>('/api/admin/referentials/delete', json('POST', { ids, purge })),
-  uploadFiles: (files: File[], refId?: string) => {
+  uploadFiles: (files: File[], refId?: string, onProgress?: (fraction: number) => void) => {
     const form = new FormData();
     files.forEach((f) => form.append('files', f));
     const path = refId ? `/api/admin/referentials/${enc(refId)}/upload` : '/api/admin/referentials/uploads';
-    return request<UploadResult & { run?: Run }>(path, { method: 'POST', body: form, headers: {} });
+    return sendForm<UploadResult & { run?: Run }>(path, form, onProgress);
   },
 
   // Manual import, frozen versions
-  importFiles: (id: string, files: File[], pin: boolean, mode?: 'merge' | 'replace') => {
+  importFiles: (id: string, files: File[], pin: boolean, mode?: 'merge' | 'replace', onProgress?: (fraction: number) => void) => {
     const form = new FormData();
     files.forEach((f) => form.append('files', f));
     form.append('pin', String(pin));
     if (mode) form.append('mode', mode);
-    return request<Run>(`/api/referentials/${enc(id)}/import`, { method: 'POST', body: form });
+    return sendForm<Run>(`/api/referentials/${enc(id)}/import`, form, onProgress);
   },
   uploadLogo: (file: File) => {
     const form = new FormData();

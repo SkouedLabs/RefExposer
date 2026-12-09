@@ -1,0 +1,2 @@
+# Build of the documentation site (mkdocs.yml). Not needed by the backend or the frontend.
+mkdocs-material==9.8.2

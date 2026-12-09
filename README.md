@@ -7,6 +7,7 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](backend/requirements.in)
 [![Node 26](https://img.shields.io/badge/node-26-blue.svg)](frontend/Dockerfile)
 [![Documentation](https://img.shields.io/badge/docs-docs%2FREADME.md-informational.svg)](docs/README.md)
+[![Documentation site](https://img.shields.io/badge/docs-site-informational.svg)](https://skouedlabs.github.io/refexposer/)
 
 One tool to **expose, monitor and query heterogeneous referentials** (CSV, TSV, JSON, JSON Lines, TXT, XML, Parquet, Excel, SQLite, Bloom filters, MaxMind DB / GeoIP), whether they are downloaded from the Internet, dropped as files, or maintained directly in the application.
 
