@@ -62,13 +62,13 @@ jobs:
       # The account signs in; the images live under the organisation (DOCKERHUB_NAMESPACE below), so the
       # token needs write access to that organisation's repositories.
       - name: Sign in to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Sign in to GitHub Packages
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
