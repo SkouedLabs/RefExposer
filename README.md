@@ -5,7 +5,7 @@
 [![CI](https://github.com/skouedlabs/refexposer/actions/workflows/ci.yml/badge.svg)](https://github.com/skouedlabs/refexposer/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](backend/requirements.in)
-[![Node 22](https://img.shields.io/badge/node-22-blue.svg)](frontend/package.json)
+[![Node 26](https://img.shields.io/badge/node-26-blue.svg)](frontend/Dockerfile)
 [![Documentation](https://img.shields.io/badge/docs-docs%2FREADME.md-informational.svg)](docs/README.md)
 
 One tool to **expose, monitor and query heterogeneous referentials** (CSV, TSV, JSON, JSON Lines, TXT, XML, Parquet, Excel, SQLite, Bloom filters, MaxMind DB / GeoIP), whether they are downloaded from the Internet, dropped as files, or maintained directly in the application.
@@ -29,6 +29,8 @@ Every published referential is available in four ways:
 - **downloads** of the whole version (CSV, CSV.gz, Excel, JSON, JSONL, Parquet, original source files), cached per version with a SHA-256 fingerprint;
 - **read-only SQL** (DuckDB), joins between referentials included.
 
+Open data can also be shared **without an account**: an administrator enables the [public API](docs/api.md#public-api-without-an-account) and marks the referentials that may be read by anyone. It is off by default, read-only, and rate limited per visitor.
+
 Beyond a downloaded file:
 
 - **[Internal referentials](docs/internal-and-unified.md#internal-referentials)** maintained inside RefExposer (row editor, file loads, write API), for the lists your teams keep themselves.
@@ -40,7 +42,7 @@ Beyond a downloaded file:
 - **[Governance and personal data](docs/data-governance.md)**: who answers for a referential, whether it holds internal or public data, and columns of personal data **masked everywhere** unless someone entitled asks for them explicitly.
 - **[Alerts](docs/monitoring.md), [notifications](docs/monitoring.md#notifications-e-mail-webhooks) and [watchdogs](docs/assistant.md#watchdogs-scheduled-investigations)**: one list of what needs a look, e-mails and webhooks per channel, and the assistant investigating on its own over a scope you choose.
 
-Access is protected: [local accounts, LDAP / Active Directory or OpenID Connect](docs/users-and-rights.md#ldap-directory-openid-connect-and-access-approval) with group synchronization and mandatory approval, [roles and rights per referential](docs/users-and-rights.md#rights-per-referential), [two-factor authentication](docs/users-and-rights.md#two-factor-authentication), [service accounts](docs/users-and-rights.md#service-accounts) for tools, API tokens, an audit log, a [secret manager](docs/operations.md#secret-manager) for the credentials of the sources, and [confidential referentials](docs/data-governance.md#confidential-referentials) encrypted at rest. The whole picture is in [Enterprise security](docs/security.md).
+Access is protected: [local accounts, LDAP / Active Directory or OpenID Connect](docs/users-and-rights.md#ldap-directory-openid-connect-and-access-approval) with group synchronization and mandatory approval, [roles and rights per referential](docs/users-and-rights.md#rights-per-referential), [two-factor authentication](docs/users-and-rights.md#two-factor-authentication), [service accounts](docs/users-and-rights.md#service-accounts) for tools, API tokens, an audit log, a [secret manager](docs/operations.md#secret-manager) for the credentials of the sources, and [confidential referentials](docs/data-governance.md#confidential-referentials) encrypted at rest. The only exception is the public API, which is off by default and reads only the referentials an administrator marked as public. The whole picture is in [Enterprise security](docs/security.md).
 
 ## Quick start
 
@@ -61,6 +63,7 @@ Open **http://localhost:8080** and sign in with the initial administrator — a 
 |---|---|
 | http://localhost:8080 | Web interface |
 | http://localhost:8080/help | User and administrator guides |
+| http://localhost:8080/public | Public referentials, when the public API is enabled (no account needed) |
 | http://localhost:8080/api/catalog/docs | Generated documentation of the referentials (Swagger, `?ref=<id>` for one) |
 | http://localhost:8080/api/docs | Full technical API documentation |
 

@@ -116,6 +116,34 @@ SQL queries run in an isolated DuckDB connection, specific to the rights of the 
 - every query is recorded in the audit log;
 - *Save as referential* goes through the same sandbox before anything is stored, and the stored query reads only the referentials the account may read.
 
+## Public API without an account
+
+Some referentials can be read by anyone, with no account and no token: open data that is meant to be shared. It is **off by default**, and it takes two steps:
+
+1. **Settings › Public API**: enable it on the instance. While it is off, every `/api/public/…` route answers `404`.
+2. **Edit the referential › Public (no authentication)**: mark each referential that may be read without an account. Confidential referentials cannot be marked.
+
+The `visibility` label (`internal` / `public`) is only metadata: it does not open anything. Only the switch above does.
+
+| Route | Content |
+|---|---|
+| `GET /api/public/referentials` | Public referentials: name, description, columns, row count, quality |
+| `GET /api/public/referentials/<id>` | One referential, with its quality checks (score and outcome; no example values) |
+| `GET /api/public/referentials/<id>/rows` | Rows, with `limit`, `offset`, `sort`, `q`, and `column__operator=value` filters |
+| `GET /api/public/referentials/<id>/lookup/<key>` | One record, by its key |
+| `GET /api/public/referentials/<id>/export?format=csv` | Export: csv, json, jsonl, parquet, xlsx |
+
+```bash
+curl "https://refexposer.example.com/api/public/referentials"
+curl "https://refexposer.example.com/api/public/referentials/<id>/rows?limit=50&sort=code"
+```
+
+The public API is **read-only** and reads a single referential per request. Personal data columns stay masked, and no online enrichment is called. Each client IP address is limited to `public_per_minute` requests per minute (default 60, **Settings › Rate limits**); over the limit, the answer is `429` with a `Retry-After` header. Authenticated accounts have their own limit (`user_per_minute`, default 600).
+
+The limit counts the address the reverse proxy appends to `X-Forwarded-For`. Keep the proxy in front of RefExposer so that every visitor is not counted as the proxy's address.
+
+The sign-in page and `/public` in the web interface list the public referentials, with a guide to the API.
+
 ## MCP data server (every user)
 
 Each user, or service account, can connect an AI assistant (Claude Code, Claude Desktop, any [MCP](https://modelcontextprotocol.io) client) to the referentials **it may read**, with **its own API token** (**My account › API tokens**):

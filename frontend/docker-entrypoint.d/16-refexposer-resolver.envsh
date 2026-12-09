@@ -16,3 +16,8 @@ mkdir -p "${NGINX_ENVSUBST_OUTPUT_DIR:-/tmp/nginx-conf}"
 # start on `resolver ;`, and a frontend that does not start is worse than one that guesses.
 NGINX_LOCAL_RESOLVERS="${NGINX_LOCAL_RESOLVERS:-127.0.0.11}"
 export NGINX_LOCAL_RESOLVERS
+
+# Largest request the frontend accepts, in nginx units (`2g`, `500m`...). Raise it for big uploads; the backend
+# has its own limit (max_file_mb in the settings) and the host reverse proxy, if any, has one too.
+REFEX_MAX_UPLOAD="${REFEX_MAX_UPLOAD:-2g}"
+export REFEX_MAX_UPLOAD
