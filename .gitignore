@@ -122,5 +122,7 @@ AGENTS.md
 .github/copilot-instructions.md
 
 
-# Built documentation site (mkdocs build)
-site/
+# Built documentation site (Docusaurus)
+website/node_modules/
+website/build/
+website/.docusaurus/

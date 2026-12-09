@@ -1,66 +1,13 @@
-<div class="hero" markdown>
+---
+slug: /
+title: Documentation
+---
 
-![RefExposer logo](assets/logo.svg)
-
-# RefExposer
-
-Expose, monitor and query heterogeneous referentials. Declare one once, and it becomes a web explorer, a
-documented REST API, downloads and an SQL table, with the same rights everywhere.
-
-[Get started](install.md){ .md-button .md-button--primary }
-[Take the tour](tour.md){ .md-button }
-[Deploy it](deployment.md){ .md-button }
-
-</div>
-
-<div class="shot" markdown>
-
-![The dashboard of a RefExposer instance](screenshots/dashboard.png)
-
-</div>
+# RefExposer documentation
 
 Everything about running RefExposer, declaring referentials and opening them to your users. Start with
-[Getting started](install.md); the rest is read when you need it.
-
-<div class="grid cards" markdown>
-
-- :material-play-circle:{ .lg .middle } **[Run it](install.md)**
-
-    ---
-
-    Getting started, deployment behind nginx or with rootless Podman, every environment variable, and how it all fits together.
-
-- :material-database-plus:{ .lg .middle } **[Put data in](referentials.md)**
-
-    ---
-
-    Declare a referential from a URL, a Git repository, a folder or a file: CSV, JSON, XML, Excel, Parquet, SQLite and more.
-
-- :material-account-group:{ .lg .middle } **[Open it to your users](users-and-rights.md)**
-
-    ---
-
-    Roles, rights per referential, the search and the API, governance, and sign-in with LDAP or OpenID Connect.
-
-- :material-bell-ring:{ .lg .middle } **[Watch it](monitoring.md)**
-
-    ---
-
-    Alerts, notifications, the in-application assistant, operations and the security of the whole thing.
-
-- :material-code-braces:{ .lg .middle } **[Work on it](development.md)**
-
-    ---
-
-    Running it locally, the tests, how to contribute, and how releases are made.
-
-- :material-information-outline:{ .lg .middle } **[Project](https://github.com/skouedlabs/refexposer)**
-
-    ---
-
-    The source on GitHub, the changelog, the security policy and the licence.
-
-</div>
+[Getting started](install.md); the rest is read when you need it. A [tour of the interface](tour.md) shows the
+screens first.
 
 ## Run it
 
@@ -96,7 +43,7 @@ Everything about running RefExposer, declaring referentials and opening them to 
 | [Alerts and notifications](monitoring.md) | The alert feed and what counts as one, e-mail and webhook channels, and every outgoing connection the referentials make. |
 | [Assistant and watchdogs](assistant.md) | The in-application chatbot on a model you host, agent mode and its limits, saved connectors, small models, and scheduled investigations. |
 | [Operations](operations.md) | The secret manager, branding, replication between instances, system tasks and configuration backups, log levels and syslog forwarding. |
-| [Enterprise security](security.md) | What the application does for identity, data protection, integrity, operations, traceability and exposure — and what is left to the operator. |
+| [Enterprise security](security.md) | What the application does for identity, data protection, integrity, operations, traceability and exposure, and what is left to the operator. |
 
 ## Work on it
 

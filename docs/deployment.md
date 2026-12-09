@@ -166,7 +166,7 @@ TZ=Europe/Paris
 chmod 600 ~/refexposer/*.env
 ```
 
-Every other variable of [Configuration](configuration.md#configuration-environment-variables) can be added to `refexposer.env`. Keep a copy of `REFEX_SECRET_KEY` outside the server.
+Every other variable of [Configuration](configuration.md) can be added to `refexposer.env`. Keep a copy of `REFEX_SECRET_KEY` outside the server.
 
 ### 3. Quadlet files
 

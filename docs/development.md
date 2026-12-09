@@ -33,19 +33,22 @@ Changes worth knowing about are in [CHANGELOG.md](../CHANGELOG.md).
 
 ### This documentation
 
-The site is built with MkDocs and the Material theme from the Markdown files in `docs/`. The configuration is
-[`mkdocs.yml`](../mkdocs.yml) (navigation, theme, extensions); links to files outside `docs/` are rewritten to
-GitHub by [`mkdocs_hooks.py`](../mkdocs_hooks.py). To preview it locally:
+The site is built with [Docusaurus](https://docusaurus.io/) from the Markdown files in `docs/`; the project
+is in [`website/`](../website). The menu is [`website/sidebars.js`](../website/sidebars.js), the settings are
+[`website/docusaurus.config.js`](../website/docusaurus.config.js), and links to files outside `docs/` are rewritten
+to GitHub by [`website/plugins/rewrite-outside-links.js`](../website/plugins/rewrite-outside-links.js). To preview it
+locally (Node.js 20 or later):
 
 ```bash
-pip install -r requirements-docs.txt
-mkdocs serve          # http://127.0.0.1:8000, reloads on each save
-mkdocs build --strict # what CI runs: a broken link or anchor fails the build
+cd website
+npm install
+npm start       # http://localhost:3000/RefExposer/, reloads on each save
+npm run build   # what CI runs: a broken link or anchor fails the build
 ```
 
-A push to `main` that changes `docs/` or the configuration publishes the site to GitHub Pages
-([`.github/workflows/docs.yml`](../.github/workflows/docs.yml)). A new page must also be added to the `nav:` of
-`mkdocs.yml`: otherwise it is reachable only by its URL and missing from the menu.
+A push to `main` that changes `docs/` or `website/` publishes the site to GitHub Pages
+([`.github/workflows/docs.yml`](../.github/workflows/docs.yml)). A new page must also be added to
+`website/sidebars.js`: otherwise it is reachable only by its URL and missing from the menu.
 
 ## Branches, images and releasing
 

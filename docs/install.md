@@ -7,7 +7,7 @@
 - **Docker Engine 24+** with **Docker Compose v2.24+** (`docker compose version`), or **Docker Desktop** on Windows or macOS.
   On a Linux server, **Podman 5+** without root works too, with systemd units: see [Run with Podman (Quadlet, rootless)](deployment.md#run-with-podman-quadlet-rootless).
 - About 2 GB of RAM and a few GB of disk. The space depends on the referentials: each one is stored as compressed Parquet.
-- Outgoing HTTPS access to the sources (directly or through a proxy, see [Configuration](configuration.md#configuration-environment-variables)).
+- Outgoing HTTPS access to the sources (directly or through a proxy, see [Configuration](configuration.md)).
 
 ## 2. Get the project
 
