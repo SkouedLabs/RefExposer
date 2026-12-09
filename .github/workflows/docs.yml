@@ -46,7 +46,7 @@ jobs:
       - name: Install the documentation toolchain
         run: pip install -r requirements-docs.txt
 
-      - name: Build (strict: a warning fails the build)
+      - name: "Build (strict: a warning fails the build)"
         run: mkdocs build --strict
 
       - uses: actions/configure-pages@v5
