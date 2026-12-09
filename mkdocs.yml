@@ -2,7 +2,7 @@
 # Build locally with: pip install -r requirements-docs.txt && mkdocs serve
 site_name: RefExposer
 site_description: Expose, monitor and query heterogeneous referentials.
-site_url: https://skouedlabs.github.io/refexposer/
+site_url: https://skouedlabs.github.io/RefExposer/
 site_author: SkouedLabs
 copyright: Apache-2.0 · © SkouedLabs
 
