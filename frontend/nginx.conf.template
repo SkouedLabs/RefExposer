@@ -18,7 +18,7 @@ server {
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
     gzip_min_length 1024;
 
-    # Largest request accepted (uploads of source files): REFEX_MAX_UPLOAD, 2g by default
+    # Largest request accepted (uploads of source files): REFEX_MAX_UPLOAD, 10g by default (see src/lib/limits.ts)
     client_max_body_size ${REFEX_MAX_UPLOAD};
 
     location = /healthz { access_log off; return 200 "ok"; }

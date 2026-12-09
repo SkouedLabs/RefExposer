@@ -19,5 +19,5 @@ export NGINX_LOCAL_RESOLVERS
 
 # Largest request the frontend accepts, in nginx units (`2g`, `500m`...). Raise it for big uploads; the backend
 # has its own limit (max_file_mb in the settings) and the host reverse proxy, if any, has one too.
-REFEX_MAX_UPLOAD="${REFEX_MAX_UPLOAD:-2g}"
+REFEX_MAX_UPLOAD="${REFEX_MAX_UPLOAD:-10g}"
 export REFEX_MAX_UPLOAD

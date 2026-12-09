@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { api } from '../api/client';
 import type { ReferentialDetail } from '../api/types';
 import { fmtBytes } from '../lib/format';
+import { UPLOAD_MAX_BYTES, UPLOAD_MAX_LABEL } from '../lib/limits';
 
 /** Manual import of a new version from files (upload), for users with the manage right. */
 export function ImportButton({ r, size = 'sm' }: { r: ReferentialDetail; size?: 'xs' | 'sm' }) {
@@ -82,7 +83,7 @@ export function ImportButton({ r, size = 'sm' }: { r: ReferentialDetail; size?: 
               </List>
             </Alert>
           )}
-          <Dropzone onDrop={(f) => setFiles(f)} multiple maxSize={2 * 1024 ** 3}>
+          <Dropzone onDrop={(f) => setFiles(f)} multiple maxSize={UPLOAD_MAX_BYTES}>
             <Group justify="center" gap="lg" mih={120} style={{ pointerEvents: 'none' }}>
               <Dropzone.Accept>
                 <IconUpload size={40} color="var(--mantine-color-indigo-6)" />
@@ -96,7 +97,7 @@ export function ImportButton({ r, size = 'sm' }: { r: ReferentialDetail; size?: 
               <div>
                 <Text size="md">Drop the file(s) here or click to choose</Text>
                 <Text size="xs" c="dimmed" mt={4}>
-                  Format expected: {r.format.toUpperCase()} — compressed files (.gz, .zip) are accepted. 2 GB maximum.
+                  Format expected: {r.format.toUpperCase()} — compressed files (.gz, .zip) are accepted. {UPLOAD_MAX_LABEL} maximum.
                 </Text>
               </div>
             </Group>

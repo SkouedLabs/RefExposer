@@ -55,6 +55,7 @@ import { DataGrid } from '../../components/DataGrid';
 import { QualityRulesEditor } from '../../components/Quality';
 import { SecretInput } from '../../components/SecretInput';
 import { describeCron, fmtBytes, fmtNumber } from '../../lib/format';
+import { UPLOAD_MAX_BYTES, UPLOAD_MAX_LABEL } from '../../lib/limits';
 
 type Mode = 'http' | 'upload' | 'local' | 'git' | 's3' | 'combine';
 
@@ -761,7 +762,7 @@ export default function ReferentialEditor() {
               )}
               {mode === 'upload' && (
                 <Stack gap="xs">
-                  <Dropzone onDrop={onDrop} loading={uploading} multiple maxSize={2 * 1024 ** 3}>
+                  <Dropzone onDrop={onDrop} loading={uploading} multiple maxSize={UPLOAD_MAX_BYTES}>
                     <Group justify="center" gap="lg" mih={140} style={{ pointerEvents: 'none' }}>
                       <Dropzone.Accept>
                         <IconUpload size={42} color="var(--mantine-color-indigo-6)" />
@@ -774,7 +775,7 @@ export default function ReferentialEditor() {
                           Drop a file here or click to choose
                         </Text>
                         <Text size="sm" c="dimmed" inline mt={7} display="block">
-                          CSV, TSV, TXT, JSON, JSONL, Parquet, Excel — possibly compressed (.gz, .zip). 2 GB maximum.
+                          CSV, TSV, TXT, JSON, JSONL, Parquet, Excel — possibly compressed (.gz, .zip). {UPLOAD_MAX_LABEL} maximum.
                         </Text>
                       </div>
                     </Group>
