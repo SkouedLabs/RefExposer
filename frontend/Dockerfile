@@ -45,7 +45,7 @@ COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY docker-entrypoint.d/ /docker-entrypoint.d/
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp/nginx-conf \
-    NGINX_ENVSUBST_FILTER='^(REFEX_BACKEND|NGINX_LOCAL_RESOLVERS)$' \
+    NGINX_ENVSUBST_FILTER='^(REFEX_BACKEND|NGINX_LOCAL_RESOLVERS|REFEX_MAX_UPLOAD)$' \
     REFEX_BACKEND=backend:8000
 RUN chmod +x /docker-entrypoint.d/*.envsh \
     && sed -i 's|include /etc/nginx/conf.d/\*\.conf;|include /tmp/nginx-conf/*.conf;|' /etc/nginx/nginx.conf \
