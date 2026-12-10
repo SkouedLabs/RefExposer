@@ -14,13 +14,13 @@ passed the validation and quality rules of each source.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from .config import CombineConfig, ReferentialConfig
 from .crypto import parquet_key
-from .sqlbuild import apply_transform, lit, parquet_reader, qi
+from .sqlbuild import apply_transform, condition_sql, lit, parquet_reader, qi
 from .storage import RefPaths
 
 
@@ -39,6 +39,7 @@ class Part:
     version: int | None = None
     row_count: int | None = None
     updated_at: str | None = None
+    types: dict[str, str] = field(default_factory=dict)  # column -> DuckDB type, to write the conditions of a filter
 
     @property
     def id(self) -> str:
@@ -110,8 +111,9 @@ def parts(settings: Any, refs: dict[str, ReferentialConfig], metas: dict[str, di
         columns = [c["name"] for c in meta.get("columns") or []]
         if not columns:
             raise CombineError(f"the columns of '{ref_id}' are unknown: update it first")
+        types = {c["name"]: c.get("type", "VARCHAR") for c in meta.get("columns") or []}
         out.append(Part(source, path, columns, parquet_key(ref_id) if source.confidential else None,
-                        meta.get("version"), meta.get("row_count"), meta.get("data_updated_at")))
+                        meta.get("version"), meta.get("row_count"), meta.get("data_updated_at"), types))
     return out
 
 
@@ -125,12 +127,37 @@ def _wanted(cfg: CombineConfig, part: Part, exclude: str | None = None) -> list[
     return [c for c in part.columns if c != exclude]
 
 
+def _where(cfg: CombineConfig, part: Part) -> str:
+    """The conditions a referential's rows must meet before they are put together (empty when none)."""
+    conds = []
+    for cond in cfg.filters.get(part.id, []):
+        column = cond.get("column", "")
+        if column not in part.columns:
+            raise CombineError(f"filter of '{part.id}': no column '{column}' (columns: {', '.join(part.columns)})")
+        conds.append(condition_sql(column, part.types.get(column, "VARCHAR"), cond["op"], cond.get("value", "")))
+    return f" WHERE {' AND '.join(conds)}" if conds else ""
+
+
+def _mapped_projection(cfg: CombineConfig, part: Part) -> list[str]:
+    """Result columns of one referential when they are built from its columns (`combine.mapping`)."""
+    out = []
+    for target, sources in cfg.mapping.items():
+        column = sources.get(part.id)
+        if column is None:  # this referential has no column for it: empty for its rows
+            out.append(f"NULL AS {qi(target)}")
+            continue
+        if column not in part.columns:
+            raise CombineError(f"'{part.id}' has no column '{column}' (columns: {', '.join(part.columns)})")
+        out.append(f"{qi(column)} AS {qi(target)}")
+    return out
+
+
 def _union_sql(cfg: CombineConfig, items: list[Part]) -> str:
     selects = []
     for part in items:
-        projection = ", ".join(qi(c) for c in _wanted(cfg, part))
+        columns = _mapped_projection(cfg, part) if cfg.mapping else [qi(c) for c in _wanted(cfg, part)]
         origin = f"{lit(part.id)} AS {qi(cfg.source_column)}, " if cfg.source_column else ""
-        selects.append(f"SELECT {origin}{projection} FROM {part.reader}")
+        selects.append(f"SELECT {origin}{', '.join(columns)} FROM {part.reader}{_where(cfg, part)}")
     # BY NAME: the same column keeps its place whatever the order of the columns of each referential, and a column
     # only one of them has is empty for the rows of the others
     return "(" + " UNION ALL BY NAME ".join(selects) + ")"

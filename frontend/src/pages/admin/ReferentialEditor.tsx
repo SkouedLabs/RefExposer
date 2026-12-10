@@ -48,9 +48,9 @@ import {
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
-import type { CombineConfig, DefinitionConfig, PreviewResult, Row, UploadResult } from '../../api/types';
+import type { CombineConfig, DefinitionConfig, FilterCondition, PreviewResult, Row, UploadResult } from '../../api/types';
 import CombineFields from './CombineFields';
 import { DataGrid } from '../../components/DataGrid';
 import { QualityRulesEditor } from '../../components/Quality';
@@ -181,7 +181,25 @@ function cleanCombine(c: DefinitionConfig): CombineConfig {
     }
     return { mode: 'enrich', on: combine.on || null, join_on: joinOn, columns: kept, prefix: combine.prefix !== false };
   }
-  return { mode: 'union', columns: kept, source_column: combine.source_column || null };
+  // Mapping and filters only name the referentials still chosen, and the mapping only the ones it still reads
+  const mapping: Record<string, Record<string, string>> = {};
+  for (const [target, sources] of Object.entries(combine.mapping ?? {})) {
+    const keptSources = Object.fromEntries(Object.entries(sources).filter(([id, col]) => referentials.includes(id) && col));
+    if (Object.keys(keptSources).length) mapping[target] = keptSources;
+  }
+  const filters: Record<string, FilterCondition[]> = {};
+  for (const [id, conditions] of Object.entries(combine.filters ?? {})) {
+    const valid = conditions.filter((c) => c.column && c.op && referentials.includes(id));
+    if (valid.length) filters[id] = valid;
+  }
+  return {
+    mode: 'union',
+    // With named result columns, the per-referential column choice does not apply (the mapping says it all)
+    columns: Object.keys(mapping).length ? {} : kept,
+    source_column: combine.source_column || null,
+    mapping,
+    filters,
+  };
 }
 
 /** The s3 part of a source, as the preview and the test route expect it. */
@@ -474,6 +492,26 @@ export default function ReferentialEditor() {
     setIdTouched(true);
     setCustomCron(!!c.schedule && !SCHEDULES.some((s) => s.value === c.schedule));
   }, [existing]);
+
+  // "Filtered referential" button of a referential page: a new union reading that referential, with the filters active there
+  const [search] = useSearchParams();
+  const fromId = editing ? null : search.get('from');
+  const fromFilters = search.get('filters');
+  useEffect(() => {
+    if (!fromId) return;
+    let conditions: FilterCondition[] = [];
+    try {
+      conditions = JSON.parse(fromFilters ?? '[]');
+    } catch {
+      conditions = [];
+    }
+    setMode('combine');
+    setDraft((d) => ({
+      ...d,
+      source: { ...d.source, type: 'referential', referentials: [fromId] },
+      combine: { mode: 'union', filters: { [fromId]: conditions } },
+    }));
+  }, [fromId, fromFilters]);
 
   const set = <K extends keyof DefinitionConfig>(k: K, v: DefinitionConfig[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const setOptions = (opts: Record<string, unknown>) => {

@@ -1,7 +1,8 @@
-import { Alert, Autocomplete, Badge, Code, Group, MultiSelect, SegmentedControl, Stack, Switch, Text, TextInput } from '@mantine/core';
-import { IconArrowUp } from '@tabler/icons-react';
-import type { CombineConfig, DefinitionConfig } from '../../api/types';
+import { ActionIcon, Alert, Autocomplete, Badge, Button, Code, Group, MultiSelect, SegmentedControl, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
+import type { CombineConfig, DefinitionConfig, FilterCondition } from '../../api/types';
 import { fmtNumber } from '../../lib/format';
+import { OPERATORS } from '../../lib/filters';
 
 export type CombineCandidate = { id: string; name: string; confidential: boolean; row_count: number | null; columns: string[] };
 
@@ -29,6 +30,31 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
   const promote = (id: string) => setIds([id, ...ids.filter((x) => x !== id)]);
   const setColumns = (id: string, columns: string[]) =>
     setCombine({ columns: { ...(combine.columns ?? {}), [id]: columns } });
+
+  // Union with named result columns: each one is read from a column of each referential (see combine.mapping)
+  const mapping = combine.mapping ?? {};
+  const setMapping = (next: Record<string, Record<string, string>>) => setCombine({ mapping: next });
+  const renameTarget = (from: string, to: string) =>
+    setMapping(Object.fromEntries(Object.entries(mapping).map(([k, v]) => [k === from ? to : k, v])));
+  const addTarget = () => {
+    let name = 'column';
+    for (let n = 2; name in mapping; n++) name = `column_${n}`;
+    setMapping({ ...mapping, [name]: {} });
+  };
+  const dropTarget = (target: string) => setMapping(Object.fromEntries(Object.entries(mapping).filter(([k]) => k !== target)));
+  const setSource = (target: string, id: string, column: string) =>
+    setMapping({ ...mapping, [target]: { ...mapping[target], [id]: column } });
+
+  // Filters: conditions each referential's rows must meet before they are put together (see combine.filters)
+  const filters = combine.filters ?? {};
+  const setFilters = (next: Record<string, FilterCondition[]>) => setCombine({ filters: next });
+  const setCondition = (id: string, i: number, patch: Partial<FilterCondition>) =>
+    setFilters({ ...filters, [id]: (filters[id] ?? []).map((c, j) => (j === i ? { ...c, ...patch } : c)) });
+  const dropCondition = (id: string, i: number) =>
+    setFilters({ ...filters, [id]: (filters[id] ?? []).filter((_, j) => j !== i) });
+  const addCondition = (id: string) =>
+    setFilters({ ...filters, [id]: [...(filters[id] ?? []), { column: '', op: 'eq', value: '' }] });
+  const operatorOptions = Object.entries(OPERATORS).map(([value, o]) => ({ value, label: o.label }));
 
   const options = referentials
     .filter((r) => r.id !== draft.id)
@@ -161,19 +187,107 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
             onChange={(e) => setCombine({ source_column: e.currentTarget.value || null })}
             w={320}
           />
-          {ids.map((id) => (
-            <MultiSelect
-              key={id}
-              size="xs"
-              label={`Columns taken from ${id}`}
-              description="All of them when empty."
-              data={columnsOf(id)}
-              value={combine.columns?.[id] ?? []}
-              onChange={(v) => setColumns(id, v)}
-              searchable
-              clearable
-            />
+          <Text size="sm" fw={500} mt="xs">
+            Result columns
+          </Text>
+          <Text size="xs" c="dimmed">
+            Empty: the columns of the same name are put together. Otherwise, name each column of the result and choose, for each
+            referential, the column that holds it (a referential left empty gives empty values for it).
+          </Text>
+          {Object.entries(mapping).map(([target, sources]) => (
+            <Group key={target} align="flex-end" gap="xs" wrap="nowrap">
+              <TextInput
+                size="xs"
+                label="Column"
+                value={target}
+                onChange={(e) => renameTarget(target, e.currentTarget.value)}
+                w={160}
+              />
+              {ids.map((id) => (
+                <Autocomplete
+                  key={id}
+                  size="xs"
+                  style={{ flex: 1 }}
+                  label={id}
+                  placeholder="empty"
+                  data={columnsOf(id)}
+                  value={sources[id] ?? ''}
+                  onChange={(v) => setSource(target, id, v)}
+                />
+              ))}
+              <ActionIcon variant="subtle" color="red" aria-label={`Remove ${target}`} onClick={() => dropTarget(target)}>
+                <IconTrash size={16} />
+              </ActionIcon>
+            </Group>
           ))}
+          <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={addTarget} w="fit-content" disabled={ids.length === 0}>
+            Add a result column
+          </Button>
+
+          <Text size="sm" fw={500} mt="xs">
+            Rows kept
+          </Text>
+          <Text size="xs" c="dimmed">
+            Conditions applied to each referential's rows before they are put together. Empty: all the rows are kept.
+          </Text>
+          {ids.map((id) => (
+            <Stack key={id} gap={4}>
+              <Text size="xs" fw={500}>
+                {id}
+              </Text>
+              {(filters[id] ?? []).map((cond, i) => (
+                <Group key={i} align="flex-end" gap="xs" wrap="nowrap">
+                  <Autocomplete
+                    size="xs"
+                    label="Column"
+                    data={columnsOf(id)}
+                    value={cond.column}
+                    onChange={(v) => setCondition(id, i, { column: v })}
+                    w={180}
+                  />
+                  <Select
+                    size="xs"
+                    label="Condition"
+                    data={operatorOptions}
+                    value={cond.op}
+                    onChange={(v) => v && setCondition(id, i, { op: v })}
+                    allowDeselect={false}
+                    w={220}
+                  />
+                  <TextInput
+                    size="xs"
+                    label="Value"
+                    description={OPERATORS[cond.op]?.hint}
+                    value={cond.value}
+                    disabled={!!OPERATORS[cond.op]?.noValue}
+                    onChange={(e) => setCondition(id, i, { value: e.currentTarget.value })}
+                    style={{ flex: 1 }}
+                  />
+                  <ActionIcon variant="subtle" color="red" aria-label={`Remove condition on ${id}`} onClick={() => dropCondition(id, i)}>
+                    <IconTrash size={16} />
+                  </ActionIcon>
+                </Group>
+              ))}
+              <Button size="xs" variant="subtle" leftSection={<IconPlus size={14} />} onClick={() => addCondition(id)} w="fit-content">
+                Add a condition
+              </Button>
+            </Stack>
+          ))}
+
+          {Object.keys(mapping).length === 0 &&
+            ids.map((id) => (
+              <MultiSelect
+                key={id}
+                size="xs"
+                label={`Columns taken from ${id}`}
+                description="All of them when empty."
+                data={columnsOf(id)}
+                value={combine.columns?.[id] ?? []}
+                onChange={(v) => setColumns(id, v)}
+                searchable
+                clearable
+              />
+            ))}
           <Text size="xs" c="dimmed">
             Identical rows are kept as they are: set a key and <b>Deltas</b> is not involved here — to keep one row per key, add a
             SQL transformation such as <Code>{'SELECT DISTINCT ON (code) * FROM {source}'}</Code>.

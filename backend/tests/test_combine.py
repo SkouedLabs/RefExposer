@@ -61,6 +61,44 @@ def test_union_of_two_referentials(env):
     assert refresh(env, "countries-all")["status"] == "unchanged"
 
 
+def test_union_maps_differently_named_columns_and_filters_each_referential(env):
+    refresh(env, "countries")  # code, label, ...
+    _source(env, "team2", "Team 2", TEAM2, key="code")  # code, label, population, created
+    _source(env, "partner", "Partner", "pays,nom\nLU,Luxembourg\nIT,Italie\n", key="pays")
+
+    _create(env, {
+        "id": "europe-pick", "name": "Picked columns", "key": "code",
+        "source": {"type": "referential", "referentials": ["countries", "team2", "partner"]},
+        "combine": {
+            "mode": "union",
+            # result column <- the column each referential holds it in
+            "mapping": {
+                "code": {"countries": "code", "team2": "code", "partner": "pays"},
+                "label": {"countries": "label", "team2": "label", "partner": "nom"},
+            },
+            # team2 keeps only its large countries; the others are not filtered
+            "filters": {"team2": [{"column": "population", "op": "gt", "value": "15000000"}]},
+        },
+    })
+    run = wait_idle(env, "europe-pick")
+    assert run["status"] == "success", run
+    assert run["rows"] == 5 + 2 + 2  # countries, NL and FR of team2, LU and IT of partner
+    cols = [c["name"] for c in env.get("/api/referentials/europe-pick").json()["columns"]]
+    assert cols == ["code", "label"]  # only the mapped result columns
+    assert env.get("/api/referentials/europe-pick/rows", params={"code": "LU"}).json()["rows"][0]["label"] == "Luxembourg"
+    assert env.get("/api/referentials/europe-pick/rows", params={"code": "PT"}).json()["rows"] == []  # filtered out
+
+
+def test_union_mapping_refusals(env):
+    _source(env, "partner", "Partner", "pays,nom\nBE,Belgique\n", key="pays")
+    base = {"id": "bad-map", "name": "Bad", "key": "code",
+            "source": {"type": "referential", "referentials": ["partner"]}}
+    unknown_op = {**base, "combine": {"mode": "union", "filters": {"partner": [{"column": "pays", "op": "sounds", "value": "x"}]}}}
+    assert env.post("/api/admin/referentials", json={"config": unknown_op}).status_code == 422
+    outside = {**base, "combine": {"mode": "union", "mapping": {"code": {"countries": "code"}}}}
+    assert env.post("/api/admin/referentials", json={"config": outside}).status_code == 422
+
+
 def test_enrichment_adds_columns(env):
     refresh(env, "countries")
     _source(env, "owners", "Owners", OWNERS, key="code")

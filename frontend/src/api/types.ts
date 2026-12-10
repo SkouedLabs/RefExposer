@@ -207,6 +207,17 @@ export interface CombineConfig {
   prefix?: boolean;
   /** union: column recording which referential each row comes from */
   source_column?: string | null;
+  /** union: {result column: {referential id: its column}}; a referential without an entry gives empty values */
+  mapping?: Record<string, Record<string, string>>;
+  /** union: {referential id: conditions its rows must meet}, applied before the rows are put together */
+  filters?: Record<string, FilterCondition[]>;
+}
+
+/** One condition of a union filter: the operators of the query API (eq, gt, contains, in, isnull...). */
+export interface FilterCondition {
+  column: string;
+  op: string;
+  value: string;
 }
 
 /** Same, as the API reports it on a referential: with the referentials it combines. */

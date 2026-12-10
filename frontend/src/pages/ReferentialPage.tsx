@@ -23,6 +23,7 @@ import {
   IconDatabaseEdit,
   IconFileImport,
   IconFolderShare,
+  IconFilter,
   IconGitMerge,
   IconWorldShare,
   IconPencil,
@@ -43,7 +44,8 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { api } from '../api/client';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { RESERVED, readFilters } from '../lib/filters';
 import { useReferential } from '../api/hooks';
 import { useAuth } from '../auth/AuthContext';
 import GrantsEditor from '../components/GrantsEditor';
@@ -115,10 +117,16 @@ function FreedState({ r }: { r: ReferentialDetail }) {
 
 function Header({ r }: { r: ReferentialDetail }) {
   const { me } = useAuth();
+  const [params] = useSearchParams();
   const internal = r.kind === 'internal';
   // A unified referential is rebuilt from its sources: no file to import into it
   const combined = r.kind === 'combined';
   const pinned = !!r.pinned;
+  // The filters active on the page (Data or Search tab) become the rows kept by a referential filtered from this one
+  const activeFilters = readFilters(params)
+    .filter((f) => !RESERVED.has(f.param))
+    .map(({ column, op, value }) => ({ column, op, value }));
+  const filteredFrom = `/admin/referentials/new?from=${encodeURIComponent(r.id)}&filters=${encodeURIComponent(JSON.stringify(activeFilters))}`;
   const delta = r.row_count != null && r.previous_row_count != null ? r.row_count - r.previous_row_count : null;
   return (
     <Card padding="lg">
@@ -235,6 +243,11 @@ function Header({ r }: { r: ReferentialDetail }) {
             {internal && r.access === 'manage' && me?.can_create_internal && (
               <Button component={Link} to={`/internal/${r.id}/schema`} variant="default" leftSection={<IconPencil size={16} />}>
                 Columns
+              </Button>
+            )}
+            {me?.is_admin && r.kind !== 'bloom' && r.kind !== 'mmdb' && (
+              <Button component={Link} to={filteredFrom} variant="default" leftSection={<IconFilter size={16} />}>
+                Filtered referential
               </Button>
             )}
             {me?.is_admin && r.origin === 'database' && !internal && !r.federation && (

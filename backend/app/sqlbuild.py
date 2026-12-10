@@ -384,6 +384,13 @@ def _condition(col: str, ctype: str, op: str, value: str, fast: bool = False) ->
     raise QueryError(f"unknown operator: {op}")
 
 
+def condition_sql(column: str, ctype: str, op: str, value: str) -> str:
+    """One condition of the query API as a SQL predicate, for a column of the given DuckDB type (built-time filters)."""
+    if op not in OPERATORS:
+        raise QueryError(f"unknown operator: '{op}' (available: {', '.join(OPERATORS)})")
+    return _condition(column, ctype, op, value)
+
+
 def full_scan_message(size: str, columns: str, fast: list[str]) -> str:
     """Why a filter is refused on a referential too large to be read whole (see TableQuery.huge)."""
     where = f"filter on {', '.join(fast)} (sorted or indexed), or " if fast else ""

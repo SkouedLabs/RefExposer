@@ -334,6 +334,12 @@ class CombineConfig(BaseModel):
     prefix: bool = True
     # union: column recording which referential each row comes from
     source_column: str | None = None
+    # union: {column of the result: {referential id: its column}} — build the result columns from differently named
+    # columns of each referential (a referential without an entry for a column gives empty values for it)
+    mapping: dict[str, dict[str, str]] = Field(default_factory=dict)
+    # union: {referential id: conditions its rows must meet} — each condition is {"column", "op", "value"}, the
+    # operators of the query API (eq, ne, gt, contains, in, isnull...). Applied before the rows are put together
+    filters: dict[str, list[dict[str, str]]] = Field(default_factory=dict)
 
 
 class FederationInfo(BaseModel):
@@ -530,6 +536,20 @@ class ReferentialConfig(BaseModel):
             unknown = named - set(self.source.referentials)
             if unknown:
                 raise ValueError(f"'combine' names referential(s) absent from the source: {', '.join(sorted(unknown))}")
+            if cfg.mode == "enrich" and (cfg.mapping or cfg.filters):
+                raise ValueError("'combine.mapping' and 'combine.filters' only apply to a union")
+            from .sqlbuild import OPERATORS  # the query API's operators: the same conditions, applied at build time
+            mapped = {r for targets in cfg.mapping.values() for r in targets} | set(cfg.filters)
+            outside = mapped - set(self.source.referentials)
+            if outside:
+                raise ValueError(f"'combine' maps or filters referential(s) absent from the source: {', '.join(sorted(outside))}")
+            for ref_id, conditions in cfg.filters.items():
+                for cond in conditions:
+                    if not cond.get("column") or cond.get("op") not in OPERATORS:
+                        raise ValueError(f"filter of '{ref_id}': each condition needs a column and an operator among "
+                                         f"{', '.join(OPERATORS)}")
+            if any(not target or not all(targets.values()) for target, targets in cfg.mapping.items()):
+                raise ValueError("'combine.mapping': each result column needs a name and the column of each referential")
             if cfg.mode == "enrich" and self.source.referentials[0] in cfg.join_on:
                 raise ValueError(f"'{self.source.referentials[0]}' gives the rows: use 'combine.on' for its join column")
         elif self.combine:
