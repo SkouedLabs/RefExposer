@@ -195,7 +195,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
             referential, the column that holds it (a referential left empty gives empty values for it).
           </Text>
           {Object.entries(mapping).map(([target, sources]) => (
-            <Group key={target} align="flex-end" gap="xs" wrap="nowrap">
+            <Group key={target} align="flex-end" gap="xs" wrap="wrap">
               <TextInput
                 size="xs"
                 label="Column"
@@ -207,7 +207,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
                 <Autocomplete
                   key={id}
                   size="xs"
-                  style={{ flex: 1 }}
+                  style={{ flex: 1, minWidth: 160 }}
                   label={id}
                   placeholder="empty"
                   data={columnsOf(id)}
@@ -236,7 +236,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
                 {id}
               </Text>
               {(filters[id] ?? []).map((cond, i) => (
-                <Group key={i} align="flex-end" gap="xs" wrap="nowrap">
+                <Group key={i} align="flex-end" gap="xs" wrap="wrap">
                   <Autocomplete
                     size="xs"
                     label="Column"
@@ -261,7 +261,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
                     value={cond.value}
                     disabled={!!OPERATORS[cond.op]?.noValue}
                     onChange={(e) => setCondition(id, i, { value: e.currentTarget.value })}
-                    style={{ flex: 1 }}
+                    style={{ flex: 1, minWidth: 200 }}
                   />
                   <ActionIcon variant="subtle" color="red" aria-label={`Remove condition on ${id}`} onClick={() => dropCondition(id, i)}>
                     <IconTrash size={16} />
