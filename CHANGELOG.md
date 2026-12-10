@@ -12,6 +12,9 @@ and the project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
   that publish no `.well-known/openid-configuration`. The discovery document remains the default. The settings page
   shows the **login page** and the **logout page** to declare on the provider. Signing out also ends the session at
   the provider when it has a logout page.
+- **OpenID Connect PKCE method** is now configurable (S256 by default, *plain*, or *none*) for providers that do not
+  accept S256. An invalid-issuer error now shows both the issuer received in the token and the configured one, and
+  refused sign-ins are logged as warnings.
 
 - **S3 buckets as a referential source** (*S3 bucket* in the editor, `source.type: s3`): Amazon S3 and every
   compatible store — MinIO, Ceph, Scaleway, OVH, Wasabi, Garage — **with or without credentials**, so a bucket

@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import re
 import secrets
 import time
@@ -24,6 +25,7 @@ from .ldapauth import ExternalIdentity
 from .network import client
 from .settings import Settings
 
+log = logging.getLogger(__name__)
 STATE_COOKIE = "refex_oidc"
 STATE_TTL = 600
 ALLOWED_ALGS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512"]
@@ -130,7 +132,6 @@ def start(settings: Settings, cfg: OidcSettings, base_url: str, next_path: str |
     """Return (authorization URL, encrypted state cookie)."""
     doc = endpoints(settings, cfg)
     state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     cookie = encrypt(json.dumps({"s": state, "n": nonce, "v": verifier, "next": safe_next(next_path), "exp": time.time() + STATE_TTL}))
     params = {
         "response_type": "code",
@@ -139,9 +140,13 @@ def start(settings: Settings, cfg: OidcSettings, base_url: str, next_path: str |
         "scope": cfg.scopes or "openid",
         "state": state,
         "nonce": nonce,
-        "code_challenge": challenge,
-        "code_challenge_method": "S256",
     }
+    if cfg.pkce == "S256":
+        params["code_challenge"] = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        params["code_challenge_method"] = "S256"
+    elif cfg.pkce == "plain":
+        params["code_challenge"] = verifier
+        params["code_challenge_method"] = "plain"
     sep = "&" if "?" in doc["authorization_endpoint"] else "?"
     return f"{doc['authorization_endpoint']}{sep}{urlencode(params)}", cookie
 
@@ -174,6 +179,10 @@ def _verify_id_token(settings: Settings, cfg: OidcSettings, doc: dict[str, Any],
     try:
         claims = jwt.decode(token, key.key, algorithms=[alg], audience=cfg.client_id, issuer=doc["issuer"], leeway=60,
                             options={"require": ["exp", "iat", "iss", "aud", "sub"]})
+    except jwt.InvalidIssuerError as e:
+        # The values are shown so the administrator sees the difference: the issuer of the token is not a secret
+        received = jwt.decode(token, options={"verify_signature": False}).get("iss")
+        raise OidcError(f"invalid issuer: the token says '{received}', the configured issuer is '{doc['issuer']}'") from e
     except jwt.PyJWTError as e:
         raise OidcError(f"invalid ID token: {e}") from e
     if not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
@@ -197,9 +206,10 @@ def finish(settings: Settings, cfg: OidcSettings, base_url: str, code: str, stat
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri(cfg, base_url),
-        "code_verifier": data["v"],
         "client_id": cfg.client_id,
     }
+    if cfg.pkce != "none":
+        form["code_verifier"] = data["v"]
     try:
         with client(settings, verify_tls=cfg.verify_tls, timeout=15) as c:
             auth = (cfg.client_id, cfg.client_secret) if cfg.client_secret else None
@@ -214,9 +224,11 @@ def finish(settings: Settings, cfg: OidcSettings, base_url: str, code: str, stat
                     info = u.json()
                     if info.get("sub") == claims["sub"]:
                         claims = {**info, **claims}  # id_token claims win, userinfo completes (groups...)
-    except OidcError:
+    except OidcError as e:
+        log.warning("OpenID Connect sign-in refused: %s", e)
         raise
     except Exception as e:  # noqa: BLE001
+        log.warning("OpenID Connect sign-in failed, identity provider unreachable: %s", e)
         raise OidcError(f"cannot talk to the identity provider: {e}") from e
     return identity_from_claims(cfg, claims), data.get("next", "/")
 

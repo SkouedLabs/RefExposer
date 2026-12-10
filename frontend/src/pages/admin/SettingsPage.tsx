@@ -1842,7 +1842,21 @@ function OidcTab({ initial, redirectUri, logoutRedirectUri, publicUrl }: { initi
                 onClear={(v) => set('client_secret_clear', v)}
               />
             </SimpleGrid>
-            <TextInput label="Scopes" value={cfg.scopes} onChange={(e) => set('scopes', e.currentTarget.value)} />
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <TextInput label="Scopes" value={cfg.scopes} onChange={(e) => set('scopes', e.currentTarget.value)} />
+              <Select
+                label="PKCE method"
+                description="S256 is the standard. Use plain or none only if the provider does not accept S256."
+                data={[
+                  { value: 'S256', label: 'S256 (standard)' },
+                  { value: 'plain', label: 'plain' },
+                  { value: 'none', label: 'None (no PKCE)' },
+                ]}
+                value={cfg.pkce}
+                onChange={(v) => v && set('pkce', v as OidcSettings['pkce'])}
+                allowDeselect={false}
+              />
+            </SimpleGrid>
             <Divider label="Claim mapping" labelPosition="left" />
             <SimpleGrid cols={3}>
               <TextInput label="Username" value={cfg.username_claim} onChange={(e) => set('username_claim', e.currentTarget.value)} />
@@ -1897,7 +1911,7 @@ function OidcTab({ initial, redirectUri, logoutRedirectUri, publicUrl }: { initi
             </Text>
             <List size="xs" spacing={2}>
               <List.Item>Client authentication: on (confidential client), Standard flow: on</List.Item>
-              <List.Item>PKCE method: S256 (when the provider asks for it)</List.Item>
+              <List.Item>PKCE method: the one chosen in the form (S256 unless the provider needs otherwise)</List.Item>
               <List.Item>
                 Groups: add a "Group Membership" mapper (claim <Code>groups</Code>) to the client or to a client scope
               </List.Item>

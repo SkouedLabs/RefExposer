@@ -299,6 +299,29 @@ def test_oidc_manual_endpoints(env, idp):
     assert c2.post("/api/auth/logout").json()["logout_url"] is None
 
 
+def test_oidc_pkce_methods(env, idp):
+    """S256 by default; 'plain' sends the verifier itself; 'none' sends no PKCE parameter at all."""
+    base = {"enabled": True, "label": "X", "issuer": ISSUER, "client_id": "refexposer", "client_secret": "s3cret"}
+    for method in ("S256", "plain", "none"):
+        assert env.put("/api/admin/settings/oidc", json={**base, "pkce": method}).status_code == 200
+        c = new_client(env)
+        q = parse_qs(urlsplit(c.get("/api/auth/oidc/login", follow_redirects=False).headers["location"]).query)
+        if method == "none":
+            assert "code_challenge" not in q and "code_challenge_method" not in q
+        else:
+            assert q["code_challenge_method"] == [method] and q["code_challenge"][0]
+    assert env.put("/api/admin/settings/oidc", json={**base, "pkce": "md5"}).status_code == 422
+
+
+def test_oidc_invalid_issuer_says_both_values(env, idp):
+    """The administrator sees which issuer the provider sent and which one is configured (typically a trailing slash)."""
+    idp["claims"] = {"iss": ISSUER + "/"}
+    c, st = _oidc_login(env, idp)
+    r = c.get("/api/auth/oidc/callback", params={"code": "abc", "state": st}, follow_redirects=False)
+    message = parse_qs(urlsplit(r.headers["location"]).query)["auth_error"][0]
+    assert "invalid issuer" in message and f"'{ISSUER}/'" in message and f"'{ISSUER}'" in message
+
+
 def test_oidc_rejects_tampering(env, idp):
     c, st = _oidc_login(env, idp)
     r = c.get("/api/auth/oidc/callback", params={"code": "abc", "state": "forged"}, follow_redirects=False)

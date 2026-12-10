@@ -113,6 +113,8 @@ class OidcSettings(BaseModel):
     client_id: str = ""
     client_secret: str = ""
     scopes: str = "openid profile email"
+    # PKCE (RFC 7636): S256 is the standard; "plain" for a server that only knows it; "none" for one that refuses PKCE
+    pkce: Literal["S256", "plain", "none"] = "S256"
     username_claim: str = "preferred_username"
     name_claim: str = "name"
     email_claim: str = "email"
@@ -147,12 +149,17 @@ class OidcSettings(BaseModel):
 
     @model_validator(mode="after")
     def _manual_endpoints(self) -> "OidcSettings":
-        # A manual configuration cannot work without these: checked when it is enabled, so that a draft can be saved
-        if self.enabled and self.mode == "manual":
-            missing = [name for name, value in (("issuer", self.issuer), ("authorization_url", self.authorization_url),
-                                                ("token_url", self.token_url), ("jwks_url", self.jwks_url)) if not value]
-            if missing:
-                raise ValueError("required with manual endpoints: " + ", ".join(missing))
+        # Checked when the sign-in is enabled, so that an incomplete draft can still be saved
+        if self.enabled:
+            if not self.client_id:
+                raise ValueError("client_id is required when OpenID Connect is enabled")
+            if self.mode == "discovery" and not (self.issuer or self.discovery_url):
+                raise ValueError("issuer or discovery URL is required with the discovery document")
+            if self.mode == "manual":
+                missing = [name for name, value in (("issuer", self.issuer), ("authorization_url", self.authorization_url),
+                                                    ("token_url", self.token_url), ("jwks_url", self.jwks_url)) if not value]
+                if missing:
+                    raise ValueError("required with manual endpoints: " + ", ".join(missing))
         return self
 
 

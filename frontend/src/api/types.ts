@@ -1611,6 +1611,7 @@ export interface OidcSettings {
   client_secret_set?: boolean;
   client_secret_clear?: boolean;
   scopes: string;
+  pkce: 'S256' | 'plain' | 'none';
   username_claim: string;
   name_claim: string;
   email_claim: string;

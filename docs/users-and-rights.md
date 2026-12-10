@@ -76,7 +76,7 @@ curl -H "Authorization: Bearer rfx_…" "http://localhost:8080/api/referentials/
   - LDAPS or StartTLS.
   - The username typed on the sign-in page is first looked up among the local accounts, then in the directory.
 - **an OpenID Connect provider (Keycloak, Entra ID, Okta, or any generic OpenID server)**.
-  - *Authorization code* flow with PKCE, state and nonce. The signature of the id_token is checked against the JWKS.
+  - *Authorization code* flow with PKCE (S256 by default; *plain* or *none* selectable for providers that do not support S256), state and nonce. The signature of the id_token is checked against the JWKS.
   - Two ways to know the endpoints:
     - **Discovery document**: the issuer's `/.well-known/openid-configuration` is read (Keycloak and most providers).
     - **Endpoints entered by hand**: for a server without discovery document. The issuer, the login page (authorization
