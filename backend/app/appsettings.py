@@ -99,9 +99,17 @@ class LdapSettings(BaseModel):
 
 class OidcSettings(BaseModel):
     enabled: bool = False
-    label: str = "Keycloak"
+    label: str = "OpenID Connect"
+    # "discovery": endpoints read from the provider's discovery document (Keycloak, Entra ID, Okta...).
+    # "manual": every endpoint is typed in by the administrator (generic OpenID servers without discovery).
+    mode: Literal["discovery", "manual"] = "discovery"
     issuer: str = ""
     discovery_url: str = Field("", description="Internal URL of the discovery document, when it differs from the public issuer")
+    authorization_url: str = Field("", description="Manual mode: login page of the provider")
+    token_url: str = Field("", description="Manual mode: token endpoint")
+    userinfo_url: str = Field("", description="Manual mode: user information endpoint (optional)")
+    jwks_url: str = Field("", description="Manual mode: keys used to verify the ID token signature")
+    end_session_url: str = Field("", description="Logout page of the provider (optional): signs the user out there too")
     client_id: str = ""
     client_secret: str = ""
     scopes: str = "openid profile email"
@@ -122,12 +130,30 @@ class OidcSettings(BaseModel):
             raise ValueError("http(s) URL expected")
         return v
 
+    @field_validator("authorization_url", "token_url", "userinfo_url", "jwks_url", "end_session_url")
+    @classmethod
+    def _endpoint(cls, v: str) -> str:
+        v = v.strip()
+        if v and not re.match(r"^https?://[^\s]+$", v):
+            raise ValueError("http(s) URL expected")
+        return v
+
     @field_validator("group_regex")
     @classmethod
     def _regex(cls, v: str) -> str:
         if v:
             re.compile(v)
         return v
+
+    @model_validator(mode="after")
+    def _manual_endpoints(self) -> "OidcSettings":
+        # A manual configuration cannot work without these: checked when it is enabled, so that a draft can be saved
+        if self.enabled and self.mode == "manual":
+            missing = [name for name, value in (("issuer", self.issuer), ("authorization_url", self.authorization_url),
+                                                ("token_url", self.token_url), ("jwks_url", self.jwks_url)) if not value]
+            if missing:
+                raise ValueError("required with manual endpoints: " + ", ".join(missing))
+        return self
 
 
 class BrandingSettings(BaseModel):

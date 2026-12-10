@@ -75,11 +75,19 @@ curl -H "Authorization: Bearer rfx_…" "http://localhost:8080/api/referentials/
   - Groups read from `memberOf` or by a group search, filtered by a regular expression.
   - LDAPS or StartTLS.
   - The username typed on the sign-in page is first looked up among the local accounts, then in the directory.
-- **an OpenID Connect provider (Keycloak…)**.
+- **an OpenID Connect provider (Keycloak, Entra ID, Okta, or any generic OpenID server)**.
   - *Authorization code* flow with PKCE, state and nonce. The signature of the id_token is checked against the JWKS.
+  - Two ways to know the endpoints:
+    - **Discovery document**: the issuer's `/.well-known/openid-configuration` is read (Keycloak and most providers).
+    - **Endpoints entered by hand**: for a server without discovery document. The issuer, the login page (authorization
+      endpoint), the token endpoint and the keys (JWKS) URL are required; the user information URL and the logout page are optional.
   - Claims are configurable, including `realm_access.roles` for Keycloak roles.
-  - The **redirect URL** to declare in Keycloak is shown in the page.
-  - An *internal discovery URL* is used when the backend does not reach Keycloak through the same address as the browsers.
+  - The **pages to declare** on the provider are shown in the page:
+    - the **login page** (redirect URL, "Valid redirect URIs"): `<public URL>/api/auth/oidc/callback`;
+    - the **logout page** (post-logout redirect URL, "Valid post logout redirect URIs"): `<public URL>/`.
+  - When the provider has a logout page (in the discovery document, or entered in the form), signing out of RefExposer also
+    signs the user out there.
+  - An *internal discovery URL* is used when the backend does not reach the provider through the same address as the browsers.
 
 Each section has a **Test** button giving a step-by-step diagnosis. The directory can also be tested with a given account: the DN found, the attributes and the groups are then shown.
 

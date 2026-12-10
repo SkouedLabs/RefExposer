@@ -66,8 +66,49 @@ def discovery(settings: Settings, cfg: OidcSettings, force: bool = False) -> dic
     return doc
 
 
+def endpoints(settings: Settings, cfg: OidcSettings, force: bool = False) -> dict[str, Any]:
+    """The provider's endpoints, whatever the way they were obtained (discovery document or typed by hand).
+
+    The keys are those of the discovery document, so the rest of the module does not care about the mode.
+    """
+    if cfg.mode == "manual":
+        if not (cfg.issuer and cfg.authorization_url and cfg.token_url and cfg.jwks_url):
+            raise OidcError("incomplete endpoints: issuer, authorization, token and keys URLs are required")
+        return {
+            "issuer": cfg.issuer,
+            "authorization_endpoint": cfg.authorization_url,
+            "token_endpoint": cfg.token_url,
+            "userinfo_endpoint": cfg.userinfo_url or None,
+            "jwks_uri": cfg.jwks_url,
+            "end_session_endpoint": cfg.end_session_url or None,
+        }
+    doc = discovery(settings, cfg, force=force)
+    return {**doc, "end_session_endpoint": doc.get("end_session_endpoint") or None, "userinfo_endpoint": doc.get("userinfo_endpoint") or None}
+
+
 def redirect_uri(cfg: OidcSettings, base_url: str) -> str:
+    """Where the provider sends the user back after the sign-in: the 'login page' to declare on the provider."""
     return f"{base_url.rstrip('/')}/api/auth/oidc/callback"
+
+
+def post_logout_redirect_uri(base_url: str) -> str:
+    """Where the provider sends the user after the sign-out: the 'logout page' to declare on the provider."""
+    return f"{base_url.rstrip('/')}/"
+
+
+def logout_url(settings: Settings, cfg: OidcSettings, base_url: str) -> str | None:
+    """The provider's logout page, when it has one: it also ends the session there. None otherwise, or on error."""
+    if not cfg.enabled:
+        return None
+    try:
+        end_session = endpoints(settings, cfg)["end_session_endpoint"]
+    except OidcError:
+        return None  # the local sign-out still happens: an unreachable provider must not block it
+    if not end_session:
+        return None
+    params = {"client_id": cfg.client_id, "post_logout_redirect_uri": post_logout_redirect_uri(base_url)}
+    sep = "&" if "?" in end_session else "?"
+    return f"{end_session}{sep}{urlencode(params)}"
 
 
 def safe_next(path: str | None) -> str:
@@ -87,7 +128,7 @@ def safe_next(path: str | None) -> str:
 
 def start(settings: Settings, cfg: OidcSettings, base_url: str, next_path: str | None) -> tuple[str, str]:
     """Return (authorization URL, encrypted state cookie)."""
-    doc = discovery(settings, cfg)
+    doc = endpoints(settings, cfg)
     state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     cookie = encrypt(json.dumps({"s": state, "n": nonce, "v": verifier, "next": safe_next(next_path), "exp": time.time() + STATE_TTL}))
@@ -151,7 +192,7 @@ def finish(settings: Settings, cfg: OidcSettings, base_url: str, code: str, stat
         raise OidcError("sign-in session expired, please start again")
     if not hmac.compare_digest(str(data.get("s")), state or ""):
         raise OidcError("invalid state parameter")
-    doc = discovery(settings, cfg)
+    doc = endpoints(settings, cfg)
     form = {
         "grant_type": "authorization_code",
         "code": code,
@@ -206,22 +247,28 @@ def identity_from_claims(cfg: OidcSettings, claims: dict[str, Any]) -> ExternalI
 
 def test(settings: Settings, cfg: OidcSettings, base_url: str) -> dict[str, Any]:
     steps = []
+    ep: dict[str, Any] = {}
     try:
-        doc = discovery(settings, cfg, force=True)
-        steps.append({"ok": True, "step": "Discovery document", "detail": discovery_url(cfg)})
-        steps.append({"ok": True, "step": "Issuer", "detail": doc["issuer"]})
-        jwks = _get_json(settings, cfg, doc["jwks_uri"], force=True)
+        if cfg.mode == "manual":
+            ep = endpoints(settings, cfg, force=True)
+            steps.append({"ok": True, "step": "Endpoints", "detail": "entered manually, no discovery document"})
+        else:
+            ep = endpoints(settings, cfg, force=True)
+            steps.append({"ok": True, "step": "Discovery document", "detail": discovery_url(cfg)})
+        steps.append({"ok": True, "step": "Issuer", "detail": ep["issuer"]})
+        jwks = _get_json(settings, cfg, ep["jwks_uri"], force=True)
         steps.append({"ok": bool(jwks.get("keys")), "step": "Signing keys (JWKS)", "detail": f"{len(jwks.get('keys', []))} key(s)"})
         if not cfg.client_id:
             steps.append({"ok": False, "step": "Client", "detail": "client_id manquant"})
     except OidcError as e:
         steps.append({"ok": False, "step": "Identity provider", "detail": str(e)})
-        doc = {}
+        ep = {}
     return {
         "ok": all(s["ok"] for s in steps),
         "steps": steps,
         "redirect_uri": redirect_uri(cfg, base_url),
-        "endpoints": {k: doc.get(k) for k in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint", "end_session_endpoint")},
+        "logout_redirect_uri": post_logout_redirect_uri(base_url),
+        "endpoints": {k: ep.get(k) for k in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint", "jwks_uri", "end_session_endpoint")},
     }
 
 

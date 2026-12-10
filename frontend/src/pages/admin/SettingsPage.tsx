@@ -1731,19 +1731,22 @@ function BrandingTab({ initial }: { initial: BrandingSettings }) {
 
 // ------------------------------------------------------------------ OIDC
 
-function OidcTab({ initial, redirectUri, publicUrl }: { initial: OidcSettings; redirectUri: string; publicUrl: string | null }) {
+function OidcTab({ initial, redirectUri, logoutRedirectUri, publicUrl }: { initial: OidcSettings; redirectUri: string; logoutRedirectUri: string; publicUrl: string | null }) {
   const [cfg, setCfg] = useState(initial);
   useEffect(() => setCfg(initial), [initial]);
   const save = useSave('oidc');
   const test = useMutation({ mutationFn: () => api.testOidc(cfg) });
   const set = <K extends keyof OidcSettings>(k: K, v: OidcSettings[K]) => setCfg((c) => ({ ...c, [k]: v }));
   const effectiveRedirect = test.data?.redirect_uri ?? redirectUri;
+  const effectiveLogout = test.data?.logout_redirect_uri ?? logoutRedirectUri;
+  const manual = cfg.mode === 'manual';
+  const manualReady = !!(cfg.issuer && cfg.authorization_url && cfg.token_url && cfg.jwks_url);
 
   return (
     <Grid gutter="md">
       <Grid.Col span={{ base: 12, lg: 7 }}>
         <Stack>
-          <Section title="OpenID Connect (Keycloak…)" icon={<IconKey size={18} />}>
+          <Section title="OpenID Connect" icon={<IconKey size={18} />}>
             <Switch label="Show the OpenID Connect sign-in" checked={cfg.enabled} onChange={(e) => set('enabled', e.currentTarget.checked)} />
             <Text size="xs" c="dimmed">
               Authorization code flow with PKCE. At the first sign-in, an account is created pending approval. Groups (configurable
@@ -1753,12 +1756,80 @@ function OidcTab({ initial, redirectUri, publicUrl }: { initial: OidcSettings; r
               <TextInput label="Button label" value={cfg.label} onChange={(e) => set('label', e.currentTarget.value)} />
               <TextInput label="Issuer" placeholder="https://keycloak.example.com/realms/my-realm" value={cfg.issuer} onChange={(e) => set('issuer', e.currentTarget.value)} />
             </SimpleGrid>
-            <TextInput
-              label="Internal discovery URL (optional)"
-              description="When the backend reaches Keycloak through another address than the browsers (e.g. http://keycloak:8080/realms/my-realm)."
-              value={cfg.discovery_url}
-              onChange={(e) => set('discovery_url', e.currentTarget.value)}
-            />
+            <div>
+              <Text size="sm" fw={500} mb={4}>How the endpoints are known</Text>
+              <SegmentedControl
+                fullWidth
+                value={cfg.mode}
+                onChange={(v) => set('mode', v as OidcSettings['mode'])}
+                data={[
+                  { value: 'discovery', label: 'Discovery document' },
+                  { value: 'manual', label: 'Endpoints entered by hand' },
+                ]}
+              />
+              <Text size="xs" c="dimmed" mt={4}>
+                {manual
+                  ? 'For an OpenID server without discovery document: every address is entered below.'
+                  : 'Read from the discovery document of the issuer (Keycloak, Entra ID, Okta…).'}
+              </Text>
+            </div>
+            {!manual && (
+              <TextInput
+                label="Internal discovery URL (optional)"
+                description="When the backend reaches the provider through another address than the browsers (e.g. http://keycloak:8080/realms/my-realm)."
+                value={cfg.discovery_url}
+                onChange={(e) => set('discovery_url', e.currentTarget.value)}
+              />
+            )}
+            {manual && (
+              <>
+                <TextInput
+                  label="Login page (authorization endpoint)"
+                  placeholder="https://idp.example.com/oauth2/authorize"
+                  styles={MONO}
+                  value={cfg.authorization_url}
+                  onChange={(e) => set('authorization_url', e.currentTarget.value)}
+                  required
+                />
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <TextInput
+                    label="Token endpoint"
+                    placeholder="https://idp.example.com/oauth2/token"
+                    styles={MONO}
+                    value={cfg.token_url}
+                    onChange={(e) => set('token_url', e.currentTarget.value)}
+                    required
+                  />
+                  <TextInput
+                    label="Keys (JWKS) URL"
+                    description="Public keys that sign the ID token"
+                    placeholder="https://idp.example.com/oauth2/keys"
+                    styles={MONO}
+                    value={cfg.jwks_url}
+                    onChange={(e) => set('jwks_url', e.currentTarget.value)}
+                    required
+                  />
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <TextInput
+                    label="User information URL (optional)"
+                    description="Completes the claims (groups...) when the ID token does not carry them"
+                    placeholder="https://idp.example.com/oauth2/userinfo"
+                    styles={MONO}
+                    value={cfg.userinfo_url}
+                    onChange={(e) => set('userinfo_url', e.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="Logout page (optional)"
+                    description="Signs the user out at the provider too"
+                    placeholder="https://idp.example.com/oauth2/logout"
+                    styles={MONO}
+                    value={cfg.end_session_url}
+                    onChange={(e) => set('end_session_url', e.currentTarget.value)}
+                  />
+                </SimpleGrid>
+              </>
+            )}
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <TextInput label="Client ID" value={cfg.client_id} onChange={(e) => set('client_id', e.currentTarget.value)} />
               <SavedSecret
@@ -1802,11 +1873,16 @@ function OidcTab({ initial, redirectUri, publicUrl }: { initial: OidcSettings; r
       </Grid.Col>
       <Grid.Col span={{ base: 12, lg: 5 }}>
         <Stack>
-          <Section title="Keycloak client configuration">
-            <Text size="sm">Redirect URL to allow ("Valid redirect URIs"):</Text>
+          <Section title="Pages to declare on the identity provider">
+            <Text size="sm" fw={500}>Login page (redirect URL, "Valid redirect URIs"):</Text>
             <Group gap={4} wrap="nowrap">
               <Code style={{ wordBreak: 'break-all' }}>{effectiveRedirect}</Code>
               <CopyIcon value={effectiveRedirect} />
+            </Group>
+            <Text size="sm" fw={500} mt="xs">Logout page (post-logout redirect URL, "Valid post logout redirect URIs"):</Text>
+            <Group gap={4} wrap="nowrap">
+              <Code style={{ wordBreak: 'break-all' }}>{effectiveLogout}</Code>
+              <CopyIcon value={effectiveLogout} />
             </Group>
             <Text size="xs" c="dimmed">
               {publicUrl ? (
@@ -1821,14 +1897,24 @@ function OidcTab({ initial, redirectUri, publicUrl }: { initial: OidcSettings; r
             </Text>
             <List size="xs" spacing={2}>
               <List.Item>Client authentication: on (confidential client), Standard flow: on</List.Item>
-              <List.Item>PKCE method: S256</List.Item>
+              <List.Item>PKCE method: S256 (when the provider asks for it)</List.Item>
               <List.Item>
                 Groups: add a "Group Membership" mapper (claim <Code>groups</Code>) to the client or to a client scope
+              </List.Item>
+              <List.Item>
+                Logout: when the provider has a logout page (discovery document, or the optional field), the user is signed out there
+                too; otherwise only the RefExposer session ends
               </List.Item>
             </List>
           </Section>
           <Section title="Diagnostic" icon={<IconPlugConnected size={18} />}>
-            <Button variant="light" onClick={() => test.mutate()} loading={test.isPending} w="fit-content" disabled={!cfg.issuer && !cfg.discovery_url}>
+            <Button
+              variant="light"
+              onClick={() => test.mutate()}
+              loading={test.isPending}
+              w="fit-content"
+              disabled={manual ? !manualReady : !cfg.issuer && !cfg.discovery_url}
+            >
               Test the provider
             </Button>
             {test.data && (
@@ -1960,7 +2046,7 @@ export default function SettingsPage() {
           <LdapTab initial={data.ldap} />
         </Tabs.Panel>
         <Tabs.Panel value="oidc">
-          <OidcTab initial={data.oidc} redirectUri={data.oidc_redirect_uri} publicUrl={data.public_url} />
+          <OidcTab initial={data.oidc} redirectUri={data.oidc_redirect_uri} logoutRedirectUri={data.oidc_logout_redirect_uri} publicUrl={data.public_url} />
         </Tabs.Panel>
         <Tabs.Panel value="mfa">
           <MfaTab initial={data.mfa} ssoOnly={!data.local_login && !data.ldap.enabled} />

@@ -1598,8 +1598,14 @@ export interface LdapSettings {
 export interface OidcSettings {
   enabled: boolean;
   label: string;
+  mode: 'discovery' | 'manual';
   issuer: string;
   discovery_url: string;
+  authorization_url: string;
+  token_url: string;
+  userinfo_url: string;
+  jwks_url: string;
+  end_session_url: string;
   client_id: string;
   client_secret: string;
   client_secret_set?: boolean;
@@ -1644,6 +1650,7 @@ export interface AllSettings {
   log_level: LogLevel;
   public_url: string | null;
   oidc_redirect_uri: string;
+  oidc_logout_redirect_uri: string;
   secret_key_source: 'env' | 'file';
   environment_proxy: Record<string, string>;
 }

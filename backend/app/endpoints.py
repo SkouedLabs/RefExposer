@@ -128,7 +128,12 @@ def other_connections(db: Any) -> list[dict[str, Any]]:
     if ldap.server_url:  # type: ignore[attr-defined]
         out.append({"kind": "LDAP", "name": ldap.label, "url": ldap.server_url, "enabled": ldap.enabled})  # type: ignore[attr-defined]
     oidc = appsettings.load(db, "oidc")
-    for u in {oidc.issuer, oidc.discovery_url} - {""}:  # type: ignore[attr-defined]
+    # Calls made by the backend: the discovery document, or the endpoints typed by hand (keys, token, user information)
+    if oidc.mode == "manual":  # type: ignore[attr-defined]
+        oidc_urls = {oidc.token_url, oidc.jwks_url, oidc.userinfo_url}  # type: ignore[attr-defined]
+    else:
+        oidc_urls = {oidc.issuer, oidc.discovery_url}  # type: ignore[attr-defined]
+    for u in oidc_urls - {""}:
         out.append({"kind": "OpenID Connect", "name": oidc.label, "url": u, "enabled": oidc.enabled})  # type: ignore[attr-defined]
     proxy = appsettings.load(db, "proxy")
     for u in {proxy.http_proxy, proxy.https_proxy} - {""}:  # type: ignore[attr-defined]

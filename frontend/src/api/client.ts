@@ -375,7 +375,7 @@ export const api = {
   mfaEnable: (code: string) => request<MfaStatus & { recovery_codes: string[] }>('/api/auth/mfa/enable', json('POST', { code })),
   mfaDisable: (code: string) => request<MfaStatus>('/api/auth/mfa/disable', json('POST', { code })),
   mfaRecoveryCodes: (code: string) => request<MfaStatus & { recovery_codes: string[] }>('/api/auth/mfa/recovery-codes', json('POST', { code })),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', json('POST')),
+  logout: () => request<{ ok: boolean; logout_url: string | null }>('/api/auth/logout', json('POST')),
   changePassword: (current_password: string, new_password: string) =>
     request<{ ok: boolean }>('/api/auth/password', json('POST', { current_password, new_password })),
   passwordPolicy: () => request<{ min_length: number; min_classes: number }>('/api/auth/password-policy'),
@@ -399,7 +399,7 @@ export const api = {
     ),
   testSyslog: (config: object) => request<{ ok: boolean; steps: TestStep[] }>('/api/admin/settings/syslog/test', json('POST', { config })),
   testOidc: (config: object) =>
-    request<{ ok: boolean; steps: TestStep[]; redirect_uri: string; endpoints: Record<string, string | null> }>('/api/admin/settings/oidc/test', json('POST', { config })),
+    request<{ ok: boolean; steps: TestStep[]; redirect_uri: string; logout_redirect_uri: string; endpoints: Record<string, string | null> }>('/api/admin/settings/oidc/test', json('POST', { config })),
   createUser: (body: Record<string, unknown>) => request<AdminUser>('/api/admin/users', json('POST', body)),
   tasks: () => request<SystemTask[]>('/api/admin/tasks'),
   storage: (refresh = false) => request<StorageReport>(`/api/system/storage${refresh ? '?refresh=true' : ''}`),

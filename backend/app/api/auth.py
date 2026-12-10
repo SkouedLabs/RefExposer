@@ -396,15 +396,20 @@ def mfa_recovery_codes(body: MfaCode, request: Request, db: Session = Depends(ge
     return {**mfa.status(db, db_user), "recovery_codes": codes}
 
 
-@router.post("/logout", summary="Sign out")
-def do_logout(request: Request, response: Response, db: Session = Depends(get_db), user: CurrentUser = Depends(current_user_allow_pending)):
+@router.post("/logout", summary="Sign out (returns the identity provider's logout page when there is one)")
+def do_logout(request: Request, response: Response, db: Session = Depends(get_db), service: Service = Depends(get_service),
+              user: CurrentUser = Depends(current_user_allow_pending)):
+    # Read before the session goes: an OpenID Connect session also has to be ended at the provider
+    provider_logout = None
+    if user.via == "session" and user.auth_source == "oidc":
+        provider_logout = oidc.logout_url(service.settings, appsettings.load(db, "oidc"), public_base(request))
     if user.via == "session" and user.credential_id:
         sess = db.get(AuthSession, user.credential_id)
         if sess:
             db.delete(sess)
     audit(db, "auth.logout", user=user, request=request)
     response.delete_cookie(SESSION_COOKIE, path="/api")
-    return {"ok": True}
+    return {"ok": True, "logout_url": provider_logout}
 
 
 @router.get("/me", summary="Current user and rights")

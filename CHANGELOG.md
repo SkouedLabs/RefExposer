@@ -7,6 +7,12 @@ and the project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **OpenID Connect without discovery document**: the sign-in can now be configured with the endpoints typed by hand
+  (login page, token endpoint, keys URL, optional user information URL and logout page), for generic OpenID servers
+  that publish no `.well-known/openid-configuration`. The discovery document remains the default. The settings page
+  shows the **login page** and the **logout page** to declare on the provider. Signing out also ends the session at
+  the provider when it has a logout page.
+
 - **S3 buckets as a referential source** (*S3 bucket* in the editor, `source.type: s3`): Amazon S3 and every
   compatible store — MinIO, Ceph, Scaleway, OVH, Wasabi, Garage — **with or without credentials**, so a bucket
   open on the internal network needs no key at all. Requests are signed with AWS Signature Version 4, written

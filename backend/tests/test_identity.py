@@ -260,6 +260,45 @@ def test_oidc_login_flow(env, idp):
     assert t["ok"] and t["redirect_uri"].endswith("/api/auth/oidc/callback")
 
 
+def test_oidc_manual_endpoints(env, idp):
+    """A generic OpenID server with no discovery document: every endpoint is typed by the administrator."""
+    manual = {
+        "enabled": True, "label": "IdP générique", "mode": "manual", "issuer": ISSUER, "client_id": "refexposer",
+        "client_secret": "s3cret", "groups_claim": "groups",
+        "authorization_url": f"{ISSUER}/protocol/openid-connect/auth", "token_url": f"{ISSUER}/protocol/openid-connect/token",
+        "userinfo_url": f"{ISSUER}/protocol/openid-connect/userinfo", "jwks_url": f"{ISSUER}/protocol/openid-connect/certs",
+        "end_session_url": f"{ISSUER}/protocol/openid-connect/logout",
+    }
+    # Incomplete manual configuration is refused when enabled
+    r = env.put("/api/admin/settings/oidc", json={**manual, "token_url": ""})
+    assert r.status_code == 422 and "token_url" in r.text
+    # The handler only answers the endpoints above: a discovery call would fail, so this proves none is made
+    r = env.put("/api/admin/settings/oidc", json=manual)
+    assert r.status_code == 200, r.text
+
+    c, st = _oidc_login(env, idp)
+    r = c.get("/api/auth/oidc/callback", params={"code": "abc", "state": st}, follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/r/countries", r.headers.get("location")
+    assert sorted(c.get("/api/auth/me").json()["groups"]) == ["analystes", "securite"]
+
+    t = env.post("/api/admin/settings/oidc/test", json={}).json()
+    assert t["ok"] and t["endpoints"]["end_session_endpoint"].endswith("/logout")
+    assert t["logout_redirect_uri"] == "http://testserver/"
+
+    # Sign-out sends the browser to the provider's logout page, which returns to the application
+    out = c.post("/api/auth/logout").json()
+    loc = urlsplit(out["logout_url"])
+    assert loc.netloc == "idp.test" and loc.path.endswith("/logout")
+    assert parse_qs(loc.query)["post_logout_redirect_uri"] == ["http://testserver/"]
+    assert c.get("/api/auth/me").status_code == 401
+
+    # Without a logout page, the local session simply ends
+    env.put("/api/admin/settings/oidc", json={**manual, "end_session_url": ""})
+    c2, st2 = _oidc_login(env, idp)
+    c2.get("/api/auth/oidc/callback", params={"code": "def", "state": st2}, follow_redirects=False)
+    assert c2.post("/api/auth/logout").json()["logout_url"] is None
+
+
 def test_oidc_rejects_tampering(env, idp):
     c, st = _oidc_login(env, idp)
     r = c.get("/api/auth/oidc/callback", params={"code": "abc", "state": "forged"}, follow_redirects=False)

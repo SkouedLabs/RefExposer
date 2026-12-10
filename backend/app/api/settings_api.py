@@ -77,6 +77,7 @@ def get_settings_all(request: Request, db: Session = Depends(get_db), service: S
         "log_level": logsetup.stdout_level_name(),
         "public_url": service.settings.public_url,
         "oidc_redirect_uri": oidc.redirect_uri(oidc_cfg, public_base(request)),
+        "oidc_logout_redirect_uri": oidc.post_logout_redirect_uri(public_base(request)),
         "secret_key_source": key_source(),
         "environment_proxy": {k: os.environ.get(k) for k in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY") if os.environ.get(k)},
     }

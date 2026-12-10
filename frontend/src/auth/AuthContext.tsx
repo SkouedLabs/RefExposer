@@ -69,12 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc, setMe]);
 
   const logout = useCallback(async () => {
+    let providerLogout: string | null = null;
     try {
-      await api.logout();
+      providerLogout = (await api.logout()).logout_url;
     } finally {
       setExpired(false);
       setMe(null);
     }
+    // OpenID Connect session: the provider's logout page ends it there too, then sends the user back here
+    if (providerLogout) window.location.assign(providerLogout);
   }, [setMe]);
 
   const me = data ?? null;
