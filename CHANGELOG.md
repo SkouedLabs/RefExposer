@@ -9,8 +9,9 @@ and the project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Unions with named columns and filters**: a unified referential can now build each of its columns from a
   differently named column of each referential (`combine.mapping`), and keep only the rows meeting conditions
-  for each referential (`combine.filters`, same operators as the query API). A **Filtered referential** button on
-  a referential page creates a referential reading it, with the filters active on that page.
+  for each referential (`combine.filters`, same operators as the query API). A new mode, **Filtered** (`combine.mode:
+  filter`), keeps the rows of one referential under conditions. A **Filtered referential** button on a referential
+  page creates one with the filters active on that page.
 
 - **OpenID Connect without discovery document**: the sign-in can now be configured with the endpoints typed by hand
   (login page, token endpoint, keys URL, optional user information URL and logout page), for generic OpenID servers

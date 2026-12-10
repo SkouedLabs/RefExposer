@@ -193,10 +193,11 @@ function cleanCombine(c: DefinitionConfig): CombineConfig {
     if (valid.length) filters[id] = valid;
   }
   return {
-    mode: 'union',
+    mode: combine.mode === 'filter' ? 'filter' : 'union',
     // With named result columns, the per-referential column choice does not apply (the mapping says it all)
     columns: Object.keys(mapping).length ? {} : kept,
-    source_column: combine.source_column || null,
+    // The column recording the source is a union's (a filtered referential reads one referential)
+    source_column: combine.mode === 'filter' ? null : combine.source_column || null,
     mapping,
     filters,
   };
@@ -509,7 +510,7 @@ export default function ReferentialEditor() {
     setDraft((d) => ({
       ...d,
       source: { ...d.source, type: 'referential', referentials: [fromId] },
-      combine: { mode: 'union', filters: { [fromId]: conditions } },
+      combine: { mode: 'filter', filters: { [fromId]: conditions } },
     }));
   }, [fromId, fromFilters]);
 
@@ -1677,7 +1678,7 @@ export default function ReferentialEditor() {
                       : mode === 'upload'
                         ? upload?.files.map((f) => f.name).join(', ')
                         : mode === 'combine'
-                          ? `${draft.combine?.mode === 'enrich' ? 'enrichment' : 'union'} of ${(draft.source.referentials ?? []).join(', ')}`
+                          ? `${draft.combine?.mode === 'enrich' ? 'enrichment' : draft.combine?.mode === 'filter' ? 'filtered' : 'union'} of ${(draft.source.referentials ?? []).join(', ')}`
                           : 'current files'}
                 </Text>
                 <Text size="sm">Format: {draft.format || '—'}</Text>

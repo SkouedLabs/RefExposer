@@ -99,6 +99,20 @@ def test_union_mapping_refusals(env):
     assert env.post("/api/admin/referentials", json={"config": outside}).status_code == 422
 
 
+def test_filtered_referential_keeps_the_rows_matching_its_conditions(env):
+    _source(env, "team2", "Team 2", TEAM2, key="code")
+    base = {"id": "big-states", "name": "Big", "key": "code"}
+    two = {**base, "source": {"type": "referential", "referentials": ["team2", "countries"]},
+           "combine": {"mode": "filter", "filters": {"team2": [{"column": "population", "op": "gt", "value": "15000000"}]}}}
+    assert env.post("/api/admin/referentials", json={"config": two}).status_code == 422  # one referential only
+    no_condition = {**base, "source": {"type": "referential", "referentials": ["team2"]}, "combine": {"mode": "filter"}}
+    assert env.post("/api/admin/referentials", json={"config": no_condition}).status_code == 422
+    ok = {**base, "source": {"type": "referential", "referentials": ["team2"]},
+          "combine": {"mode": "filter", "filters": {"team2": [{"column": "population", "op": "gt", "value": "15000000"}]}}}
+    assert env.post("/api/admin/referentials", json={"config": ok}).status_code == 201
+    assert wait_idle(env, "big-states")["rows"] == 2  # NL and FR
+
+
 def test_enrichment_adds_columns(env):
     refresh(env, "countries")
     _source(env, "owners", "Owners", OWNERS, key="code")

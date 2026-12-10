@@ -196,7 +196,8 @@ export type RefKind = 'table' | 'bloom' | 'mmdb' | 'internal' | 'combined';
 
 /** `combine` of a definition: how the referentials of `source.referentials` are combined. */
 export interface CombineConfig {
-  mode: 'union' | 'enrich';
+  /** filter: one referential, its rows kept under `filters` */
+  mode: 'union' | 'enrich' | 'filter';
   /** enrich: column of the first referential holding the value to join on (default: the key) */
   on?: string | null;
   /** enrich: {referential id: its column matching `on`} when the names differ */

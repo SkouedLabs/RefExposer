@@ -178,7 +178,9 @@ function Header({ r }: { r: ReferentialDetail }) {
                   label={
                     r.combine.mode === 'enrich'
                       ? `Rows of ${r.combine.referentials[0]}, enriched with the columns of ${r.combine.referentials.slice(1).join(', ')}. Rebuilt whenever one of them publishes a new version.`
-                      : `Rows of ${r.combine.referentials.join(', ')} put together. Rebuilt whenever one of them publishes a new version.`
+                      : r.combine.mode === 'filter'
+                        ? `Rows of ${r.combine.referentials[0]} kept under its conditions. Rebuilt whenever it publishes a new version.`
+                        : `Rows of ${r.combine.referentials.join(', ')} put together. Rebuilt whenever one of them publishes a new version.`
                   }
                 >
                   <Badge variant="light" color="teal" leftSection={<IconGitMerge size={10} />} tt="none">

@@ -38,7 +38,7 @@ function sourceLabel(d: Definition) {
   const s = d.config.source;
   if (d.kind === 'internal') return { icon: <IconDatabaseEdit size={14} />, text: 'Internal (edited in RefExposer)' };
   if (d.kind === 'combined')
-    return { icon: <IconGitMerge size={14} />, text: `${d.summary.combine?.mode === 'enrich' ? 'Enriched with' : 'Union of'} ${(s.referentials ?? []).join(', ')}` };
+    return { icon: <IconGitMerge size={14} />, text: `${d.summary.combine?.mode === 'enrich' ? 'Enriched with' : d.summary.combine?.mode === 'filter' ? 'Filtered from' : 'Union of'} ${(s.referentials ?? []).join(', ')}` };
   if (d.origin === 'sync') return { icon: <IconFolderShare size={14} />, text: d.summary.sync_path ?? 'Sync folder' };
   if (s.type === 'local') return { icon: <IconUpload size={14} />, text: d.origin === 'database' ? 'Uploaded files' : `Local files (${s.path})` };
   const hosts = [...new Set(s.urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];

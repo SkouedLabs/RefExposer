@@ -323,7 +323,8 @@ class CombineConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    mode: Literal["union", "enrich"] = "union"
+    # filter: one referential, its rows kept under the conditions of `filters` (a union of one)
+    mode: Literal["union", "enrich", "filter"] = "union"
     # enrich: column of the first referential holding the value to join on (default: the key of the referential)
     on: str | None = None
     # enrich: {referential id: its column matching `on`}, when the names differ from one referential to the other
@@ -528,10 +529,17 @@ class ReferentialConfig(BaseModel):
                 raise ValueError("a unified referential has no download to tune: use 'combine' and the SQL transformation")
             if cfg.mode == "enrich" and len(self.source.referentials) < 2:
                 raise ValueError("an enrichment needs at least two referentials: the first one gives the rows")
-            if cfg.mode == "union" and (cfg.on or cfg.join_on):
+            if cfg.mode != "enrich" and (cfg.on or cfg.join_on):
                 raise ValueError("'combine.on' and 'combine.join_on' only apply to an enrichment")
             if cfg.mode == "enrich" and cfg.source_column:
                 raise ValueError("'combine.source_column' only applies to a union")
+            if cfg.mode == "filter":
+                if len(self.source.referentials) != 1:
+                    raise ValueError("a filtered referential reads exactly one referential")
+                if not cfg.filters.get(self.source.referentials[0]):
+                    raise ValueError("a filtered referential needs at least one condition: set 'combine.filters'")
+                if cfg.source_column:
+                    raise ValueError("'combine.source_column' only applies to a union")
             named = set(cfg.join_on) | set(cfg.columns)
             unknown = named - set(self.source.referentials)
             if unknown:

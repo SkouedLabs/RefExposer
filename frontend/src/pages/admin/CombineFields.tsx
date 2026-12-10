@@ -21,6 +21,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
   const combine = draft.combine ?? EMPTY;
   const ids = (draft.source.referentials ?? []).filter(Boolean);
   const enrich = combine.mode === 'enrich';
+  const filtered = combine.mode === 'filter';
   const byId = new Map(referentials.map((r) => [r.id, r]));
   const columnsOf = (id: string) => byId.get(id)?.columns ?? [];
 
@@ -75,20 +76,33 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
         </Text>
         <SegmentedControl
           value={combine.mode}
-          onChange={(v) => setCombine({ mode: v as CombineConfig['mode'] })}
+          onChange={(v) => {
+            const mode = v as CombineConfig['mode'];
+            setCombine({ mode });
+            // A filtered referential reads exactly one referential: keep the first one chosen
+            if (mode === 'filter' && ids.length > 1) setIds(ids.slice(0, 1));
+          }}
           data={[
             { value: 'union', label: 'Union (add the rows)' },
             { value: 'enrich', label: 'Enrichment (add the columns)' },
+            { value: 'filter', label: 'Filtered (keep some rows)' },
           ]}
           w="fit-content"
         />
         <MultiSelect
           label="Referentials"
-          description={enrich ? 'The first one gives the rows; the others add their columns.' : 'Their rows are put together; columns are matched by name.'}
+          description={
+            enrich
+              ? 'The first one gives the rows; the others add their columns.'
+              : filtered
+                ? 'The one whose rows are kept under the conditions set in the next step.'
+                : 'Their rows are put together; columns are matched by name.'
+          }
           placeholder={options.length ? 'Choose the referentials' : 'No referential published yet'}
           data={options}
           value={ids}
           onChange={setIds}
+          maxValues={filtered ? 1 : undefined}
           searchable
           required
         />
@@ -132,7 +146,7 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
   return (
     <Stack gap="sm">
       <Text size="sm" fw={500}>
-        {enrich ? 'Enrichment' : 'Union'} of {ids.join(', ') || 'no referential yet'}
+        {enrich ? 'Enrichment' : filtered ? 'Filter' : 'Union'} of {ids.join(', ') || 'no referential yet'}
       </Text>
       {enrich ? (
         <>
@@ -179,14 +193,16 @@ export default function CombineFields({ draft, set, referentials, part }: Props)
         </>
       ) : (
         <>
-          <TextInput
-            label="Column recording the source (optional)"
-            description="Added to every row with the identifier of the referential it comes from."
-            placeholder="_source"
-            value={combine.source_column ?? ''}
-            onChange={(e) => setCombine({ source_column: e.currentTarget.value || null })}
-            w={320}
-          />
+          {!filtered && (
+            <TextInput
+              label="Column recording the source (optional)"
+              description="Added to every row with the identifier of the referential it comes from."
+              placeholder="_source"
+              value={combine.source_column ?? ''}
+              onChange={(e) => setCombine({ source_column: e.currentTarget.value || null })}
+              w={320}
+            />
+          )}
           <Text size="sm" fw={500} mt="xs">
             Result columns
           </Text>
